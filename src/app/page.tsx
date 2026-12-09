@@ -1,4 +1,5 @@
 import {
+  AnatomySection,
   CapabilitiesSection,
   HeroSection,
   HowItWorksSection,
@@ -10,6 +11,7 @@ export default function HomePage() {
       <HeroSection />
       <CapabilitiesSection />
       <HowItWorksSection />
+      <AnatomySection />
     </>
   );
 }
