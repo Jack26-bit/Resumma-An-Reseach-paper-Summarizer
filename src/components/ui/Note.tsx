@@ -36,7 +36,7 @@ export function Note({
   const heading = title ?? DEFAULT_TITLES[variant];
 
   return (
-    <aside
+    <div
       role={variant === "error" ? "alert" : "note"}
       className={`border-l-[length:var(--rule-heavy)] pl-4 py-0.5 ${BORDER_CLASSES[variant]} ${className}`}
     >
@@ -44,6 +44,6 @@ export function Note({
       <div className="font-serif text-[1.0625rem] leading-[1.55] max-w-[68ch] text-ink">
         {children}
       </div>
-    </aside>
+    </div>
   );
 }

@@ -5,6 +5,8 @@ export interface ProgressLineProps {
   stages: string[];
   /** 0-based index of the currently active stage. */
   current: number;
+  /** Accessible name for the progressbar landmark. */
+  label?: string;
   className?: string;
 }
 
@@ -15,6 +17,7 @@ export interface ProgressLineProps {
 export function ProgressLine({
   stages,
   current,
+  label = "Progress",
   className = "",
 }: ProgressLineProps) {
   const total = stages.length;
@@ -50,6 +53,7 @@ export function ProgressLine({
 
       <div
         role="progressbar"
+        aria-label={label}
         aria-valuemin={total > 0 ? 1 : 0}
         aria-valuemax={total}
         aria-valuenow={total > 0 ? clamped + 1 : 0}
