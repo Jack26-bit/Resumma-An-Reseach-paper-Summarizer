@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Button,
   EmptyState,
@@ -23,7 +29,7 @@ import {
   listPapers,
   type PaperListItem,
 } from "@/lib/data/papers";
-import type { ApiResult } from "@/lib/types";
+import type { ApiResult, PaperStatus } from "@/lib/types";
 import { CatalogueCard } from "./CatalogueCard";
 import { LibraryCardsSkeleton } from "./LibrarySkeleton";
 import { PaperListTable } from "./PaperListTable";
@@ -34,6 +40,7 @@ export type LibrarySortKey = "added" | "title" | "year";
 const VIEW_STORAGE_KEY = "resumma-library-view";
 const VIEW_CHANGE_EVENT = "resumma-library-view-change";
 const UNDO_WINDOW_MS = 6000;
+const POLL_INTERVAL_MS = 4000;
 
 interface PendingDeleteToast {
   id: string;
@@ -93,10 +100,18 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<LibrarySortKey>("added");
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
+  const [settledIds, setSettledIds] = useState<string[]>([]);
   const [toasts, setToasts] = useState<PendingDeleteToast[]>([]);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const deleteTimersRef = useRef<Map<string, number>>(new Map());
+  const prevStatusesRef = useRef<Map<string, PaperStatus>>(
+    new Map(
+      initialResult.ok
+        ? initialResult.data.map((paper) => [paper.id, paper.status])
+        : [],
+    ),
+  );
 
   const viewMode = useSyncExternalStore<LibraryViewMode>(
     subscribeViewMode,
@@ -109,6 +124,49 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
     const hidden = new Set(pendingDeleteIds);
     return result.data.filter((paper) => !hidden.has(paper.id));
   }, [result, pendingDeleteIds]);
+
+  const hasSummarizing = useMemo(
+    () => visiblePapers.some((paper) => paper.status === "summarizing"),
+    [visiblePapers],
+  );
+
+  useEffect(() => {
+    if (!hasSummarizing) return;
+
+    let cancelled = false;
+
+    const timer = window.setInterval(async () => {
+      const fresh = await listPapers();
+      if (cancelled || !fresh.ok) return;
+
+      const newlySettled: string[] = [];
+      const nextStatuses = new Map<string, PaperStatus>();
+
+      for (const paper of fresh.data) {
+        nextStatuses.set(paper.id, paper.status);
+        const prevStatus = prevStatusesRef.current.get(paper.id);
+        if (prevStatus === "summarizing" && paper.status !== "summarizing") {
+          newlySettled.push(paper.id);
+        }
+      }
+
+      prevStatusesRef.current = nextStatuses;
+
+      if (newlySettled.length > 0) {
+        setSettledIds((prev) => [
+          ...prev,
+          ...newlySettled.filter((id) => !prev.includes(id)),
+        ]);
+      }
+
+      setResult(fresh);
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [hasSummarizing]);
 
   const filteredAndSorted = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -143,6 +201,11 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
   async function handleRetry() {
     setIsRetrying(true);
     const fresh = await listPapers();
+    if (fresh.ok) {
+      prevStatusesRef.current = new Map(
+        fresh.data.map((paper) => [paper.id, paper.status]),
+      );
+    }
     setResult(fresh);
     setIsRetrying(false);
   }
@@ -329,6 +392,12 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
                   <CatalogueCard
                     key={paper.id}
                     paper={paper}
+                    justSettled={settledIds.includes(paper.id)}
+                    onSettled={(settledId) =>
+                      setSettledIds((prev) =>
+                        prev.filter((id) => id !== settledId),
+                      )
+                    }
                     onDelete={handleRequestDelete}
                   />
                 ))}

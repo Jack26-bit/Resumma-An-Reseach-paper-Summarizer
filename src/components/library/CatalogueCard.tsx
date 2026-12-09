@@ -7,9 +7,12 @@ import {
   formatSpecLine,
   getStatusPresentation,
 } from "./format";
+import styles from "./library.module.css";
 
 export interface CatalogueCardProps {
   paper: PaperListItem;
+  justSettled?: boolean;
+  onSettled?: (paperId: string) => void;
   onDelete?: (paper: PaperListItem) => void;
   className?: string;
 }
@@ -21,6 +24,8 @@ export interface CatalogueCardProps {
  */
 export function CatalogueCard({
   paper,
+  justSettled = false,
+  onSettled,
   onDelete,
   className = "",
 }: CatalogueCardProps) {
@@ -36,7 +41,12 @@ export function CatalogueCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-2)] border border-rule bg-surface transition-colors duration-[var(--duration-fast)] ease-[var(--ease-in)] hover:border-ink ${className}`}
+      onAnimationEnd={() => {
+        if (justSettled && onSettled) {
+          onSettled(paper.id);
+        }
+      }}
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-2)] border border-rule bg-surface transition-colors duration-[var(--duration-fast)] ease-[var(--ease-in)] hover:border-ink ${justSettled ? styles.cardSettle : ""} ${className}`}
     >
       <div className="flex flex-1 flex-col justify-between gap-5 p-5">
         <div className="flex flex-col gap-3">
