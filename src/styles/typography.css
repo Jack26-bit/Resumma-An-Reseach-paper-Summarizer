@@ -1,0 +1,72 @@
+/*
+ * Folio typographic scale and numeric rules.
+ * Font family variables are provided by next/font/google in src/app/layout.tsx
+ * and mapped to Tailwind font-* utilities in src/app/globals.css.
+ */
+
+@layer components {
+  .t-display {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.5rem + 4.2vw, 5.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+    font-optical-sizing: auto;
+  }
+
+  .t-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-optical-sizing: auto;
+  }
+
+  .t-heading {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+    line-height: 1.3;
+    font-weight: 600;
+    font-optical-sizing: auto;
+  }
+
+  .t-reading {
+    font-family: var(--font-serif);
+    font-size: clamp(1.125rem, 1.1rem + 0.12vw, 1.1875rem);
+    line-height: 1.55;
+    max-width: 68ch;
+    font-optical-sizing: auto;
+  }
+
+  .t-ui {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .t-label {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    font-variant-caps: all-small-caps;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+
+  .t-mono {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .t-numeral {
+    font-family: var(--font-mono);
+    font-size: 0.72em;
+    line-height: 0;
+    vertical-align: super;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 500;
+  }
+}
