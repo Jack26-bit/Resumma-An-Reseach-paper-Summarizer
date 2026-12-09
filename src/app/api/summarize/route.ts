@@ -175,8 +175,10 @@ export async function POST(request: Request) {
         });
       }
 
-      const rawSummary = await generateAndParseSummary(pdfBytes, depth);
-      const { pages, totalPages } = await extractPdfPages(pdfBytes);
+      const [rawSummary, { pages, totalPages }] = await Promise.all([
+        generateAndParseSummary(pdfBytes, depth),
+        extractPdfPages(pdfBytes),
+      ]);
       const { summary } = verifySummary(rawSummary, pages);
 
       const model = getGeminiModel();
