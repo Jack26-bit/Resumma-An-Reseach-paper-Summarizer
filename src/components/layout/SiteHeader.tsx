@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AccountMenu } from "@/app/(auth)/AccountMenu";
 import { SITE } from "@/lib/site";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -48,7 +49,9 @@ export function SiteHeader() {
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
-          <div id="account-slot" className="empty:hidden" />
+          <div id="account-slot" className="empty:hidden">
+            <AccountMenu />
+          </div>
 
           <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <DialogPrimitive.Trigger asChild>
