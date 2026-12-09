@@ -62,6 +62,13 @@ export type RawSummaryPoint = z.infer<typeof RawSummaryPointSchema>;
 export type RawSummarySection = z.infer<typeof RawSummarySectionSchema>;
 export type RawPaperSummary = z.infer<typeof RawPaperSummarySchema>;
 
+export const RawAskResponseSchema = z.object({
+  notInPaper: z.boolean(),
+  answer: z.array(RawSummaryPointSchema),
+});
+
+export type RawAskResponse = z.infer<typeof RawAskResponseSchema>;
+
 const RAW_EVIDENCE_JSON_SCHEMA = {
   type: "object",
   properties: {
@@ -164,5 +171,23 @@ export const RAW_PAPER_SUMMARY_JSON_SCHEMA: Record<string, unknown> = {
     "keyTerms",
     "notReported",
   ],
+  additionalProperties: false,
+};
+
+/** JSON Schema passed to Gemini's `responseJsonSchema` for paper-grounded Q&A. */
+export const RAW_ASK_RESPONSE_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    notInPaper: {
+      type: "boolean",
+      description:
+        "True if the attached paper does not contain information to answer the question.",
+    },
+    answer: {
+      type: "array",
+      items: RAW_SUMMARY_POINT_JSON_SCHEMA,
+    },
+  },
+  required: ["notInPaper", "answer"],
   additionalProperties: false,
 };
