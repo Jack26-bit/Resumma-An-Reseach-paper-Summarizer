@@ -17,6 +17,7 @@ import type { QuestionRow } from "@/lib/data/types";
 import type { ApiError, ApiResult, SummaryPoint } from "@/lib/types";
 import { describeApiError } from "./errors";
 import { formatElapsedTime } from "./format";
+import styles from "./paper.module.css";
 import type { IndexedEvidence } from "./summary-utils";
 import { useMarginaliaLayout } from "./useMarginaliaLayout";
 
@@ -288,9 +289,9 @@ export function AskTab({
   return (
     <div
       ref={gridRef}
-      className="relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between"
+      className={`relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between ${styles.printGrid}`}
     >
-      <aside aria-label="Correspondence index" className="hidden min-[1200px]:block">
+      <aside aria-label="Correspondence index" className={`hidden min-[1200px]:block ${styles.printHide}`}>
         <div className="sticky top-6 flex flex-col gap-2 border-t border-rule pt-3">
           <span className="t-label text-graphite">Correspondence</span>
           <span className="t-mono text-ink">
@@ -305,7 +306,7 @@ export function AskTab({
       </aside>
 
       <div className="flex min-w-0 max-w-[68ch] flex-col gap-8">
-        <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleFormSubmit} className={`flex flex-col gap-4 ${styles.printHide}`}>
           <Textarea
             label="Ask this paper"
             placeholder="What sample size did the authors use, or how was baseline performance measured?"
@@ -515,14 +516,19 @@ export function AskTab({
         ref={asideRef}
         aria-label="Answer evidence marginalia"
         style={asideMinHeight ? { minHeight: `${asideMinHeight}px` } : undefined}
-        className="relative hidden min-[1200px]:block"
+        className={`relative hidden min-[1200px]:block ${styles.printMarginalia}`}
       >
+        {evidenceBundle.items.length > 0 ? (
+          <h2 className={`t-label mb-4 ${styles.printOnly}`}>Footnotes</h2>
+        ) : null}
+
         {evidenceBundle.items.map((item) => {
           const top = positions.get(item.index);
           return (
             <div
               key={item.pointId}
               ref={(node) => registerNoteRef(item.index, node)}
+              className={styles.printFootnoteItem}
               style={
                 top !== undefined
                   ? {
@@ -555,7 +561,7 @@ export function AskTab({
 
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible min-[1200px]:block"
+        className={`pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible min-[1200px]:block ${styles.printHide}`}
       >
         {connector ? (
           <line

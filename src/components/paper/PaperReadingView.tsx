@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   BottomSheet,
   BottomSheetContent,
+  Button,
   ProvenanceLegend,
   Rule,
   Select,
@@ -28,6 +29,8 @@ import {
 } from "./SectionRail";
 import { SourceDrawer } from "./SourceDrawer";
 import { SummaryColumn } from "./SummaryColumn";
+import { summaryToMarkdown } from "./markdown-export";
+import styles from "./paper.module.css";
 import {
   collectIndexedEvidence,
   type IndexedEvidence,
@@ -139,7 +142,7 @@ function DepthReadingGrid({
 
   return (
     <>
-      <div className="mb-6 min-[1200px]:hidden">
+      <div className={`mb-6 min-[1200px]:hidden ${styles.printHide}`}>
         <div className="max-w-xs">
           <Select
             label="Contents"
@@ -161,7 +164,7 @@ function DepthReadingGrid({
 
       <div
         ref={gridRef}
-        className="relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between"
+        className={`relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between ${styles.printGrid}`}
       >
         <SectionRail
           items={tocItems}
@@ -183,14 +186,19 @@ function DepthReadingGrid({
           ref={asideRef}
           aria-label="Marginalia"
           style={asideMinHeight ? { minHeight: `${asideMinHeight}px` } : undefined}
-          className="relative hidden min-[1200px]:block"
+          className={`relative hidden min-[1200px]:block ${styles.printMarginalia}`}
         >
+          {evidence.items.length > 0 ? (
+            <h2 className={`t-label mb-4 ${styles.printOnly}`}>Footnotes</h2>
+          ) : null}
+
           {evidence.items.map((item) => {
             const top = positions.get(item.index);
             return (
               <div
                 key={item.pointId}
                 ref={(node) => registerNoteRef(item.index, node)}
+                className={styles.printFootnoteItem}
                 style={
                   top !== undefined
                     ? {
@@ -224,7 +232,7 @@ function DepthReadingGrid({
         {/* 1px brass connector linking active RefNumeral to its Sidenote */}
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible min-[1200px]:block"
+          className={`pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible min-[1200px]:block ${styles.printHide}`}
         >
           {connector ? (
             <line
@@ -266,6 +274,7 @@ export function PaperReadingView({
   const [drawerEvidence, setDrawerEvidence] = useState<IndexedEvidence | null>(
     null,
   );
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
 
   const summaryByDepth = useMemo(() => {
     const map = new Map<Depth, PaperSummary>();
@@ -291,6 +300,35 @@ export function PaperReadingView({
   const callCode = formatCallCode(paper.id);
   const authorsLine = formatAuthorsLine(paper, fallbackSummary);
 
+  const exportDepth: Depth =
+    activeTab === "ask" ? "understand" : activeTab;
+  const exportSummary = summaryByDepth.get(exportDepth);
+
+  async function handleCopyMarkdown() {
+    if (!exportSummary) return;
+    const authorsList =
+      paper.authors.length > 0 ? paper.authors : exportSummary.authors;
+    const markdown = summaryToMarkdown({
+      title: resolvedTitle,
+      authors: authorsList,
+      year: paper.year ?? exportSummary.year,
+      depth: exportDepth,
+      summary: exportSummary,
+    });
+
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setCopiedMarkdown(true);
+      window.setTimeout(() => setCopiedMarkdown(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted environments.
+    }
+  }
+
+  function handlePrint() {
+    window.print();
+  }
+
   function handleDepthGenerated(depth: Depth, generated: PaperSummary) {
     setSummaries((prev) => {
       const filtered = prev.filter((row) => row.depth !== depth);
@@ -312,19 +350,38 @@ export function PaperReadingView({
   }
 
   return (
-    <article className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <article
+      className={`mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8 ${styles.printRoot}`}
+    >
+      <div
+        className={`mb-4 flex flex-wrap items-center justify-between gap-3 ${styles.printHide}`}
+      >
         <Link
           href="/library"
           className={buttonClassName({ variant: "quiet", size: "sm" })}
         >
           ← Library
         </Link>
-        {isFixture ? (
-          <span className="t-mono text-graphite">
-            DEVELOPMENT FIXTURE PREVIEW
-          </span>
-        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isFixture ? (
+            <span className="t-mono mr-2 text-graphite">
+              DEVELOPMENT FIXTURE PREVIEW
+            </span>
+          ) : null}
+
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!exportSummary}
+            onClick={handleCopyMarkdown}
+          >
+            {copiedMarkdown ? "Copied Markdown" : "Copy as Markdown"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handlePrint}>
+            Print
+          </Button>
+        </div>
       </div>
 
       <header className="flex flex-col gap-3">
