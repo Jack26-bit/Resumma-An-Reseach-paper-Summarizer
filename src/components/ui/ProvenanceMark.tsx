@@ -17,7 +17,7 @@ export function ProvenanceMark({
   if (variant === "paper") {
     return (
       <span
-        className={`inline-flex items-center gap-2 text-verdigris ${className}`}
+        className={`inline-flex items-center gap-2 whitespace-nowrap text-verdigris ${className}`}
       >
         <span
           aria-hidden="true"
@@ -30,7 +30,7 @@ export function ProvenanceMark({
 
   return (
     <span
-      className={`inline-flex items-center gap-2 text-oxblood ${className}`}
+      className={`inline-flex items-center gap-2 whitespace-nowrap text-oxblood ${className}`}
     >
       <span
         aria-hidden="true"

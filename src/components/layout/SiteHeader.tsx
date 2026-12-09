@@ -45,7 +45,9 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-4">
-          <ThemeToggle className="hidden sm:inline-flex" />
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <div id="account-slot" className="empty:hidden" />
 
           <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>

@@ -81,7 +81,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
             type="button"
             aria-pressed={active}
             onClick={() => applyTheme(option.value)}
-            className={`cursor-pointer px-2.5 py-1 font-sans text-[0.75rem] leading-[1.3] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-in)] focus-visible:outline-2 focus-visible:outline-oxblood focus-visible:outline-offset-2 ${
+            className={`cursor-pointer whitespace-nowrap px-2.5 py-1 font-sans text-[0.75rem] leading-[1.3] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-in)] focus-visible:outline-2 focus-visible:outline-oxblood focus-visible:outline-offset-2 ${
               idx > 0
                 ? "border-l-[length:var(--rule-hairline)] border-rule"
                 : ""
