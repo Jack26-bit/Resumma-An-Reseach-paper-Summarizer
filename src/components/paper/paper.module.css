@@ -1,0 +1,118 @@
+.printedPageText {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+@keyframes folioHighlightDraw {
+  from {
+    stroke-dashoffset: var(--hl-length, 0);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.highlightStroke {
+  stroke-dasharray: var(--hl-length, 0);
+  stroke-dashoffset: var(--hl-length, 0);
+  animation: folioHighlightDraw var(--hl-duration, 600ms)
+    cubic-bezier(0.2, 0, 0, 1) var(--hl-delay, 0ms) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlightStroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+.printOnly {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  :global(html),
+  :global(body) {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    font-family: var(--font-serif) !important;
+    font-size: 11pt !important;
+    line-height: 1.48 !important;
+  }
+
+  :global(body > header),
+  :global(body > footer),
+  :global(nav),
+  :global([role="tablist"]),
+  .printHide {
+    display: none !important;
+  }
+
+  .printOnly {
+    display: block !important;
+  }
+
+  .printRoot {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .printRoot :global(*),
+  .printRoot :global(*::before),
+  .printRoot :global(*::after) {
+    color: #000000 !important;
+    border-color: #999999 !important;
+    box-shadow: none !important;
+  }
+
+  .printRoot :global(button:not(.t-numeral)) {
+    display: none !important;
+  }
+
+  .printRoot :global(p),
+  .printRoot :global(li),
+  .printRoot :global(dd),
+  .printRoot :global(dt),
+  .printRoot :global(blockquote) {
+    font-family: var(--font-serif) !important;
+    font-size: 11pt !important;
+    line-height: 1.48 !important;
+  }
+
+  .printRoot :global(.t-numeral) {
+    color: #000000 !important;
+    background: transparent !important;
+    padding: 0 1pt !important;
+  }
+
+  .printGrid {
+    display: block !important;
+  }
+
+  .printMarginalia {
+    display: block !important;
+    position: static !important;
+    min-height: 0 !important;
+    margin-top: 22pt !important;
+    padding-top: 12pt !important;
+    border-top: 1px solid #000000 !important;
+  }
+
+  .printFootnoteItem {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin-bottom: 10pt !important;
+    break-inside: avoid;
+  }
+}
