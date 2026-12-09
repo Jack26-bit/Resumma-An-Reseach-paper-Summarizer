@@ -1,4 +1,5 @@
 import { Eyebrow, buttonClassName } from "@/components/ui";
+import { EvidenceTrail } from "./EvidenceTrail";
 import { SummarizeCta } from "./SummarizeCta";
 
 interface DesignFact {
@@ -47,6 +48,8 @@ export function HeroSection() {
             </a>
           </div>
         </div>
+
+        <EvidenceTrail />
       </div>
 
       <div className="border-t-[length:var(--rule-hairline)] border-rule">
