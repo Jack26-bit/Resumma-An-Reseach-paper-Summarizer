@@ -55,3 +55,39 @@
     outline-offset: 2px;
   }
 }
+
+@keyframes folio-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.folio-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--rule) 45%, var(--surface));
+}
+
+.folio-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--raised) 70%, transparent) 50%,
+    transparent 100%
+  );
+  animation: folio-shimmer 3s var(--ease-in) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+
