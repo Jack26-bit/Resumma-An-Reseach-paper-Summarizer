@@ -1,9 +1,13 @@
 import {
   AnatomySection,
   CapabilitiesSection,
+  ClosingSection,
+  ColophonSection,
   DepthsSection,
   HeroSection,
   HowItWorksSection,
+  TeamSection,
+  TrustSection,
 } from "@/components/landing";
 
 export default function HomePage() {
@@ -14,6 +18,10 @@ export default function HomePage() {
       <HowItWorksSection />
       <AnatomySection />
       <DepthsSection />
+      <TrustSection />
+      <ColophonSection />
+      <TeamSection />
+      <ClosingSection />
     </>
   );
 }
