@@ -536,6 +536,7 @@ export function EvidenceTrail() {
                     index={1}
                     page={tldrPoint.evidence?.page ?? 1}
                     active={activePhrase === 0}
+                    className="min-h-6 min-w-6 justify-center -my-2"
                     onMouseEnter={() => setActivePhrase(0)}
                     onMouseLeave={() => setActivePhrase(null)}
                     onFocus={() => setActivePhrase(0)}
@@ -562,6 +563,7 @@ export function EvidenceTrail() {
                       index={2}
                       page={resultsPoint.evidence?.page ?? 1}
                       active={activePhrase === 1}
+                      className="min-h-6 min-w-6 justify-center -my-2"
                       onMouseEnter={() => setActivePhrase(1)}
                       onMouseLeave={() => setActivePhrase(null)}
                       onFocus={() => setActivePhrase(1)}
@@ -572,12 +574,13 @@ export function EvidenceTrail() {
                     ref={(el) => {
                       numeralRefs.current[2] = el;
                     }}
-                    className="inline-flex"
+                    className="ml-1.5 inline-flex"
                   >
                     <RefNumeral
                       index={3}
                       page={resultsPoint.evidence?.page ?? 1}
                       active={activePhrase === 2}
+                      className="min-h-6 min-w-6 justify-center -my-2"
                       onMouseEnter={() => setActivePhrase(2)}
                       onMouseLeave={() => setActivePhrase(null)}
                       onFocus={() => setActivePhrase(2)}
