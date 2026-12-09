@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Note } from "@/components/ui";
-import { SAMPLE_SUMMARY } from "@/components/paper/fixtures/sample-summary";
+import { Note, buttonClassName } from "@/components/ui";
 import {
   PaperReadingView,
   type ReadingTab,
 } from "@/components/paper/PaperReadingView";
 import { PaperReadingSkeleton } from "@/components/paper/PaperSkeleton";
 import { getPaper, getSummaries } from "@/lib/data/papers.server";
-import type { PaperRow, QuestionRow, SummaryRow } from "@/lib/data/types";
+import type { QuestionRow } from "@/lib/data/types";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -31,42 +31,6 @@ function parseRequestedTab(raw?: string | string[]): ReadingTab | undefined {
   return undefined;
 }
 
-function buildFixtureRecords(): {
-  paper: PaperRow;
-  summaries: SummaryRow[];
-  questions: QuestionRow[];
-} {
-  const now = "2025-01-15T00:00:00.000Z";
-  return {
-    paper: {
-      id: "00000000-0000-0000-0000-000000000000",
-      user_id: "00000000-0000-0000-0000-000000000000",
-      title: SAMPLE_SUMMARY.title,
-      authors: SAMPLE_SUMMARY.authors,
-      year: SAMPLE_SUMMARY.year,
-      file_path: null,
-      file_size: null,
-      page_count: 12,
-      status: "ready",
-      error: null,
-      created_at: now,
-    },
-    summaries: [
-      {
-        id: "00000000-0000-0000-0000-000000000001",
-        paper_id: "00000000-0000-0000-0000-000000000000",
-        user_id: "00000000-0000-0000-0000-000000000000",
-        depth: "understand",
-        content: SAMPLE_SUMMARY,
-        model: null,
-        prompt_version: "fixture",
-        created_at: now,
-      },
-    ],
-    questions: [],
-  };
-}
-
 async function PaperFeed({
   params,
   searchParams,
@@ -77,20 +41,6 @@ async function PaperFeed({
   const { id } = await params;
   const query = await searchParams;
   const requestedTab = parseRequestedTab(query.depth);
-
-  // Temporary development fixture preview while Steps 5–11 are built; removed in Step 12.
-  if (id === "fixture") {
-    const fixture = buildFixtureRecords();
-    return (
-      <PaperReadingView
-        paper={fixture.paper}
-        summaries={fixture.summaries}
-        initialQuestions={fixture.questions}
-        initialTab={requestedTab}
-        isFixture
-      />
-    );
-  }
 
   const supabase = await createClient();
   const {
@@ -112,7 +62,15 @@ async function PaperFeed({
     return (
       <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
         <Note variant="error" title="Could not open paper">
-          {paperResult.error.message}
+          <p>{paperResult.error.message}</p>
+          <div className="mt-4">
+            <Link
+              href="/library"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              ← Back to library
+            </Link>
+          </div>
         </Note>
       </section>
     );

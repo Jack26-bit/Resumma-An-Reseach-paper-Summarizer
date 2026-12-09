@@ -22,6 +22,10 @@ import type { Depth, PaperSummary } from "@/lib/types";
 import { AskTab } from "./AskTab";
 import { MissingDepthPanel } from "./MissingDepthPanel";
 import {
+  FailedStatePanel,
+  SummarizingStatePanel,
+} from "./PaperStatusState";
+import {
   SectionRail,
   buildTocItems,
   scrollToSection,
@@ -257,13 +261,14 @@ function DepthReadingGrid({
  * Annotated scholarly reading view for `/paper/[id]`.
  */
 export function PaperReadingView({
-  paper,
+  paper: initialPaper,
   summaries: initialSummaries,
   initialQuestions,
   initialTab,
   isFixture = false,
 }: PaperReadingViewProps) {
   const router = useRouter();
+  const [paper, setPaper] = useState<PaperRow>(initialPaper);
   const [summaries, setSummaries] = useState<SummaryRow[]>(initialSummaries);
   const [activeTab, setActiveTab] = useState<ReadingTab>(() =>
     pickInitialTab(initialSummaries, initialTab),
@@ -330,6 +335,14 @@ export function PaperReadingView({
   }
 
   function handleDepthGenerated(depth: Depth, generated: PaperSummary) {
+    setPaper((prev) => ({
+      ...prev,
+      status: "ready",
+      error: null,
+      title: prev.title ?? generated.title,
+      authors: prev.authors.length > 0 ? prev.authors : generated.authors,
+      year: prev.year ?? generated.year,
+    }));
     setSummaries((prev) => {
       const filtered = prev.filter((row) => row.depth !== depth);
       return [
@@ -346,6 +359,17 @@ export function PaperReadingView({
         },
       ];
     });
+    router.refresh();
+  }
+
+  function handleStatusUpdated(
+    nextPaper: PaperRow,
+    nextSummaries: SummaryRow[],
+  ) {
+    setPaper(nextPaper);
+    if (nextSummaries.length > 0) {
+      setSummaries(nextSummaries);
+    }
     router.refresh();
   }
 
@@ -433,6 +457,17 @@ export function PaperReadingView({
                   summary={summary}
                   onOpenBottomSheet={setSheetEvidence}
                   onSeeInPaper={setDrawerEvidence}
+                />
+              ) : paper.status === "summarizing" ? (
+                <SummarizingStatePanel
+                  paper={paper}
+                  onStatusChange={handleStatusUpdated}
+                />
+              ) : paper.status === "failed" ? (
+                <FailedStatePanel
+                  paper={paper}
+                  depth={tab.value}
+                  onRecovered={handleDepthGenerated}
                 />
               ) : (
                 <MissingDepthPanel
