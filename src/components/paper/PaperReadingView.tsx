@@ -19,7 +19,12 @@ import {
 import type { PaperRow, QuestionRow, SummaryRow } from "@/lib/data/types";
 import type { Depth, PaperSummary } from "@/lib/types";
 import { MissingDepthPanel } from "./MissingDepthPanel";
-import { SECTION_META } from "./sections";
+import {
+  SectionRail,
+  buildTocItems,
+  scrollToSection,
+  useActiveSectionObserver,
+} from "./SectionRail";
 import { SummaryColumn } from "./SummaryColumn";
 import {
   collectIndexedEvidence,
@@ -76,23 +81,22 @@ function pickInitialTab(
 
 interface DepthReadingGridProps {
   summary: PaperSummary;
-  tocOptions: Array<{ id: string; label: string }>;
-  selectedSectionId: string;
-  onContentsChange: (targetId: string) => void;
   onOpenBottomSheet: (entry: IndexedEvidence) => void;
 }
 
 function DepthReadingGrid({
   summary,
-  tocOptions,
-  selectedSectionId,
-  onContentsChange,
   onOpenBottomSheet,
 }: DepthReadingGridProps) {
   const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number | null>(
     null,
   );
 
+  const tocItems = useMemo(() => buildTocItems(summary), [summary]);
+  const [activeSectionId, setActiveSectionId] = useActiveSectionObserver(
+    tocItems,
+    true,
+  );
   const evidence = useMemo(() => collectIndexedEvidence(summary), [summary]);
   const {
     gridRef,
@@ -135,12 +139,16 @@ function DepthReadingGrid({
         <div className="max-w-xs">
           <Select
             label="Contents"
-            value={selectedSectionId}
-            onChange={(event) => onContentsChange(event.target.value)}
+            value={activeSectionId}
+            onChange={(event) => {
+              const targetId = event.target.value;
+              setActiveSectionId(targetId);
+              scrollToSection(targetId);
+            }}
           >
-            {tocOptions.map((item) => (
+            {tocItems.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.label}
+                {item.label} ({item.count})
               </option>
             ))}
           </Select>
@@ -151,22 +159,11 @@ function DepthReadingGrid({
         ref={gridRef}
         className="relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between"
       >
-        <aside
-          aria-label="Section contents"
-          className="hidden min-[1200px]:block"
-        >
-          <nav className="sticky top-6 flex flex-col gap-1 border-t border-rule pt-3">
-            {tocOptions.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="py-1.5 font-sans text-[0.875rem] text-graphite transition-colors duration-[var(--duration-fast)] hover:text-ink"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-        </aside>
+        <SectionRail
+          items={tocItems}
+          activeId={activeSectionId}
+          onSelect={setActiveSectionId}
+        />
 
         <SummaryColumn
           summary={summary}
@@ -258,7 +255,6 @@ export function PaperReadingView({
   const [activeTab, setActiveTab] = useState<ReadingTab>(() =>
     pickInitialTab(initialSummaries, initialTab),
   );
-  const [selectedSectionId, setSelectedSectionId] = useState("sec-tldr");
   const [sheetEvidence, setSheetEvidence] = useState<IndexedEvidence | null>(
     null,
   );
@@ -286,30 +282,6 @@ export function PaperReadingView({
   const pagesLabel = formatPagesLabel(paper.page_count);
   const callCode = formatCallCode(paper.id);
   const authorsLine = formatAuthorsLine(paper, fallbackSummary);
-
-  const tocOptions = [
-    { id: "sec-tldr", label: "TL;DR" },
-    ...SECTION_META.map((sec) => ({
-      id: `sec-${sec.key}`,
-      label: `§ ${sec.number} ${sec.label}`,
-    })),
-    { id: "sec-key-terms", label: "Key terms" },
-    { id: "sec-not-reported", label: "Not reported" },
-  ];
-
-  function handleContentsChange(targetId: string) {
-    setSelectedSectionId(targetId);
-    const el = document.getElementById(targetId);
-    if (el) {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      el.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "start",
-      });
-    }
-  }
 
   function handleDepthGenerated(depth: Depth, generated: PaperSummary) {
     setSummaries((prev) => {
@@ -394,9 +366,6 @@ export function PaperReadingView({
               {summary ? (
                 <DepthReadingGrid
                   summary={summary}
-                  tocOptions={tocOptions}
-                  selectedSectionId={selectedSectionId}
-                  onContentsChange={handleContentsChange}
                   onOpenBottomSheet={setSheetEvidence}
                 />
               ) : (
