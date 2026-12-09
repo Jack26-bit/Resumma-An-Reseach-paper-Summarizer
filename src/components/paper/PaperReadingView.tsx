@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
+  BottomSheet,
+  BottomSheetContent,
   ProvenanceLegend,
   Rule,
   Select,
@@ -19,7 +21,11 @@ import type { Depth, PaperSummary } from "@/lib/types";
 import { MissingDepthPanel } from "./MissingDepthPanel";
 import { SECTION_META } from "./sections";
 import { SummaryColumn } from "./SummaryColumn";
-import { collectIndexedEvidence } from "./summary-utils";
+import {
+  collectIndexedEvidence,
+  type IndexedEvidence,
+} from "./summary-utils";
+import { useMarginaliaLayout } from "./useMarginaliaLayout";
 
 export type ReadingTab = Depth | "ask";
 
@@ -68,11 +74,177 @@ function pickInitialTab(
   return "understand";
 }
 
+interface DepthReadingGridProps {
+  summary: PaperSummary;
+  tocOptions: Array<{ id: string; label: string }>;
+  selectedSectionId: string;
+  onContentsChange: (targetId: string) => void;
+  onOpenBottomSheet: (entry: IndexedEvidence) => void;
+}
+
+function DepthReadingGrid({
+  summary,
+  tocOptions,
+  selectedSectionId,
+  onContentsChange,
+  onOpenBottomSheet,
+}: DepthReadingGridProps) {
+  const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number | null>(
+    null,
+  );
+
+  const evidence = useMemo(() => collectIndexedEvidence(summary), [summary]);
+  const {
+    gridRef,
+    asideRef,
+    registerAnchorRef,
+    registerNumeralRef,
+    registerNoteRef,
+    positions,
+    asideMinHeight,
+    connector,
+    noteRefs,
+  } = useMarginaliaLayout(evidence.items, activeEvidenceIndex, true);
+
+  function handleSelectEvidence(entry: IndexedEvidence) {
+    const isWide =
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1200px)").matches;
+
+    if (isWide) {
+      setActiveEvidenceIndex(entry.index);
+      const noteEl = noteRefs.current.get(entry.index);
+      if (noteEl) {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        noteEl.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "nearest",
+        });
+      }
+      return;
+    }
+
+    onOpenBottomSheet(entry);
+  }
+
+  return (
+    <>
+      <div className="mb-6 min-[1200px]:hidden">
+        <div className="max-w-xs">
+          <Select
+            label="Contents"
+            value={selectedSectionId}
+            onChange={(event) => onContentsChange(event.target.value)}
+          >
+            {tocOptions.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      <div
+        ref={gridRef}
+        className="relative grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between"
+      >
+        <aside
+          aria-label="Section contents"
+          className="hidden min-[1200px]:block"
+        >
+          <nav className="sticky top-6 flex flex-col gap-1 border-t border-rule pt-3">
+            {tocOptions.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="py-1.5 font-sans text-[0.875rem] text-graphite transition-colors duration-[var(--duration-fast)] hover:text-ink"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </aside>
+
+        <SummaryColumn
+          summary={summary}
+          indexByPointId={evidence.indexByPointId}
+          activeEvidenceIndex={activeEvidenceIndex}
+          onHighlightEvidence={setActiveEvidenceIndex}
+          onSelectEvidence={handleSelectEvidence}
+          registerAnchorRef={registerAnchorRef}
+          registerNumeralRef={registerNumeralRef}
+        />
+
+        <aside
+          ref={asideRef}
+          aria-label="Marginalia"
+          style={asideMinHeight ? { minHeight: `${asideMinHeight}px` } : undefined}
+          className="relative hidden min-[1200px]:block"
+        >
+          {evidence.items.map((item) => {
+            const top = positions.get(item.index);
+            return (
+              <div
+                key={item.pointId}
+                ref={(node) => registerNoteRef(item.index, node)}
+                style={
+                  top !== undefined
+                    ? {
+                        position: "absolute",
+                        top: `${top}px`,
+                        left: 0,
+                        right: 0,
+                      }
+                    : { position: "relative", marginBottom: "16px" }
+                }
+                onFocus={() => setActiveEvidenceIndex(item.index)}
+                onBlur={() => setActiveEvidenceIndex(null)}
+              >
+                <Sidenote
+                  id={`sidenote-${item.index}`}
+                  index={item.index}
+                  section={item.sectionLabel}
+                  quote={item.evidence.quote}
+                  page={item.evidence.page}
+                  verified={item.evidence.verified}
+                  active={activeEvidenceIndex === item.index}
+                  onMouseEnter={() => setActiveEvidenceIndex(item.index)}
+                  onMouseLeave={() => setActiveEvidenceIndex(null)}
+                />
+              </div>
+            );
+          })}
+        </aside>
+
+        {/* 1px brass connector linking active RefNumeral to its Sidenote */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible min-[1200px]:block"
+        >
+          {connector ? (
+            <line
+              x1={connector.x1}
+              y1={connector.y1}
+              x2={connector.x2}
+              y2={connector.y2}
+              stroke="var(--brass)"
+              strokeWidth={1}
+              className={`transition-opacity duration-[160ms] ease-[var(--ease-in)] motion-reduce:transition-none ${
+                activeEvidenceIndex !== null ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ) : null}
+        </svg>
+      </div>
+    </>
+  );
+}
+
 /**
  * Annotated scholarly reading view for `/paper/[id]`.
- * Steps 5–6 render the header, tabs, provenance legend, three-column reading grid,
- * summary body, and on-demand depth generation; Steps 7–11 add aligned marginalia,
- * scroll-tracked section rail, source drawer, Ask tab, and export/print.
  */
 export function PaperReadingView({
   paper,
@@ -87,7 +259,7 @@ export function PaperReadingView({
     pickInitialTab(initialSummaries, initialTab),
   );
   const [selectedSectionId, setSelectedSectionId] = useState("sec-tldr");
-  const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number | null>(
+  const [sheetEvidence, setSheetEvidence] = useState<IndexedEvidence | null>(
     null,
   );
 
@@ -200,7 +372,7 @@ export function PaperReadingView({
       <Tabs
         value={activeTab}
         onValueChange={(val) => {
-          setActiveEvidenceIndex(null);
+          setSheetEvidence(null);
           setActiveTab(val as ReadingTab);
         }}
       >
@@ -217,83 +389,16 @@ export function PaperReadingView({
 
         {DEPTH_TABS.map((tab) => {
           const summary = summaryByDepth.get(tab.value);
-          const evidence = summary ? collectIndexedEvidence(summary) : null;
-
           return (
             <TabsContent key={tab.value} value={tab.value} className="pt-8">
-              {summary && evidence ? (
-                <>
-                  <div className="mb-6 min-[1200px]:hidden">
-                    <div className="max-w-xs">
-                      <Select
-                        label="Contents"
-                        value={selectedSectionId}
-                        onChange={(event) =>
-                          handleContentsChange(event.target.value)
-                        }
-                      >
-                        {tocOptions.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between">
-                    <aside
-                      aria-label="Section contents"
-                      className="hidden min-[1200px]:block"
-                    >
-                      <nav className="sticky top-6 flex flex-col gap-1 border-t border-rule pt-3">
-                        {tocOptions.map((item) => (
-                          <a
-                            key={item.id}
-                            href={`#${item.id}`}
-                            className="py-1.5 font-sans text-[0.875rem] text-graphite transition-colors duration-[var(--duration-fast)] hover:text-ink"
-                          >
-                            {item.label}
-                          </a>
-                        ))}
-                      </nav>
-                    </aside>
-
-                    <SummaryColumn
-                      summary={summary}
-                      indexByPointId={evidence.indexByPointId}
-                      activeEvidenceIndex={activeEvidenceIndex}
-                      onHighlightEvidence={setActiveEvidenceIndex}
-                      onSelectEvidence={(entry) =>
-                        setActiveEvidenceIndex(entry.index)
-                      }
-                    />
-
-                    <aside
-                      aria-label="Marginalia"
-                      className="hidden min-[1200px]:block"
-                    >
-                      <div className="flex flex-col gap-6">
-                        {evidence.items.map((item) => (
-                          <Sidenote
-                            key={item.pointId}
-                            id={`sidenote-${item.index}`}
-                            index={item.index}
-                            section={item.sectionLabel}
-                            quote={item.evidence.quote}
-                            page={item.evidence.page}
-                            verified={item.evidence.verified}
-                            active={activeEvidenceIndex === item.index}
-                            onMouseEnter={() =>
-                              setActiveEvidenceIndex(item.index)
-                            }
-                            onMouseLeave={() => setActiveEvidenceIndex(null)}
-                          />
-                        ))}
-                      </div>
-                    </aside>
-                  </div>
-                </>
+              {summary ? (
+                <DepthReadingGrid
+                  summary={summary}
+                  tocOptions={tocOptions}
+                  selectedSectionId={selectedSectionId}
+                  onContentsChange={handleContentsChange}
+                  onOpenBottomSheet={setSheetEvidence}
+                />
               ) : (
                 <MissingDepthPanel
                   paperId={paper.id}
@@ -315,6 +420,34 @@ export function PaperReadingView({
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Mobile & tablet sidenote sheet */}
+      <BottomSheet
+        open={sheetEvidence !== null}
+        onOpenChange={(open) => {
+          if (!open) setSheetEvidence(null);
+        }}
+      >
+        {sheetEvidence ? (
+          <BottomSheetContent
+            title={`Evidence ${sheetEvidence.index}`}
+            description={`${sheetEvidence.sectionLabel} · ${
+              sheetEvidence.evidence.page !== null
+                ? `p. ${sheetEvidence.evidence.page}`
+                : "page unrecorded"
+            }`}
+          >
+            <Sidenote
+              index={sheetEvidence.index}
+              section={sheetEvidence.sectionLabel}
+              quote={sheetEvidence.evidence.quote}
+              page={sheetEvidence.evidence.page}
+              verified={sheetEvidence.evidence.verified}
+              active
+            />
+          </BottomSheetContent>
+        ) : null}
+      </BottomSheet>
     </article>
   );
 }

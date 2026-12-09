@@ -12,6 +12,7 @@ export interface SummaryColumnProps {
   onHighlightEvidence: (index: number | null) => void;
   onSelectEvidence: (entry: IndexedEvidence) => void;
   registerAnchorRef?: (index: number, node: HTMLElement | null) => void;
+  registerNumeralRef?: (index: number, node: HTMLElement | null) => void;
 }
 
 function PointBody({
@@ -20,6 +21,7 @@ function PointBody({
   activeEvidenceIndex,
   onHighlightEvidence,
   onSelectEvidence,
+  registerNumeralRef,
   textClassName = "t-reading text-ink",
 }: {
   point: SummaryPoint;
@@ -27,6 +29,7 @@ function PointBody({
   activeEvidenceIndex: number | null;
   onHighlightEvidence: (index: number | null) => void;
   onSelectEvidence: (entry: IndexedEvidence) => void;
+  registerNumeralRef?: (index: number, node: HTMLElement | null) => void;
   textClassName?: string;
 }) {
   if (point.provenance === "ai") {
@@ -46,20 +49,32 @@ function PointBody({
     evidenceEntry !== undefined && activeEvidenceIndex === evidenceEntry.index;
 
   return (
-    <p className={textClassName}>
+    <p
+      className={textClassName}
+      aria-describedby={
+        evidenceEntry ? `sidenote-${evidenceEntry.index}` : undefined
+      }
+    >
       <span>{point.text}</span>
       {evidenceEntry ? (
-        <RefNumeral
-          index={evidenceEntry.index}
-          page={evidenceEntry.evidence.page}
-          active={isActive}
-          aria-describedby={`sidenote-${evidenceEntry.index}`}
-          onMouseEnter={() => onHighlightEvidence(evidenceEntry.index)}
-          onMouseLeave={() => onHighlightEvidence(null)}
-          onFocus={() => onHighlightEvidence(evidenceEntry.index)}
-          onBlur={() => onHighlightEvidence(null)}
-          onClick={() => onSelectEvidence(evidenceEntry)}
-        />
+        <span
+          ref={(node) => {
+            registerNumeralRef?.(evidenceEntry.index, node);
+          }}
+          className="inline-flex align-baseline"
+        >
+          <RefNumeral
+            index={evidenceEntry.index}
+            page={evidenceEntry.evidence.page}
+            active={isActive}
+            aria-describedby={`sidenote-${evidenceEntry.index}`}
+            onMouseEnter={() => onHighlightEvidence(evidenceEntry.index)}
+            onMouseLeave={() => onHighlightEvidence(null)}
+            onFocus={() => onHighlightEvidence(evidenceEntry.index)}
+            onBlur={() => onHighlightEvidence(null)}
+            onClick={() => onSelectEvidence(evidenceEntry)}
+          />
+        </span>
       ) : null}
     </p>
   );
@@ -76,6 +91,7 @@ export function SummaryColumn({
   onHighlightEvidence,
   onSelectEvidence,
   registerAnchorRef,
+  registerNumeralRef,
 }: SummaryColumnProps) {
   const sectionByKey = new Map(summary.sections.map((s) => [s.key, s]));
   const tldrEvidence = indexByPointId.get(summary.tldr.id);
@@ -103,10 +119,7 @@ export function SummaryColumn({
         aria-labelledby="heading-tldr"
         className="scroll-mt-6"
       >
-        <h2
-          id="heading-tldr"
-          className="mb-3 flex items-baseline gap-3"
-        >
+        <h2 id="heading-tldr" className="mb-3 flex items-baseline gap-3">
           <span className="t-mono text-graphite">§</span>
           <span className="t-label text-ink">TL;DR</span>
         </h2>
@@ -125,6 +138,7 @@ export function SummaryColumn({
             activeEvidenceIndex={activeEvidenceIndex}
             onHighlightEvidence={onHighlightEvidence}
             onSelectEvidence={onSelectEvidence}
+            registerNumeralRef={registerNumeralRef}
             textClassName="font-serif text-[1.375rem] leading-[1.52] text-ink"
           />
         </div>
@@ -169,6 +183,7 @@ export function SummaryColumn({
                         activeEvidenceIndex={activeEvidenceIndex}
                         onHighlightEvidence={onHighlightEvidence}
                         onSelectEvidence={onSelectEvidence}
+                        registerNumeralRef={registerNumeralRef}
                       />
                     </li>
                   );
@@ -189,10 +204,7 @@ export function SummaryColumn({
         aria-labelledby="heading-key-terms"
         className="scroll-mt-6 border-t-[length:var(--rule-hairline)] border-rule pt-7"
       >
-        <h2
-          id="heading-key-terms"
-          className="mb-4 flex items-baseline gap-3"
-        >
+        <h2 id="heading-key-terms" className="mb-4 flex items-baseline gap-3">
           <span className="t-mono text-graphite">§</span>
           <span className="t-label text-ink">Key terms</span>
         </h2>
