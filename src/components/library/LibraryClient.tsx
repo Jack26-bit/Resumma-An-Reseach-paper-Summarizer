@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Button,
+  EmptyState,
   Eyebrow,
   Input,
   Note,
@@ -12,11 +13,19 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  Toast,
+  ToastProvider,
+  ToastViewport,
   buttonClassName,
 } from "@/components/ui";
-import type { PaperListItem } from "@/lib/data/papers";
+import {
+  deletePaper,
+  listPapers,
+  type PaperListItem,
+} from "@/lib/data/papers";
 import type { ApiResult } from "@/lib/types";
 import { CatalogueCard } from "./CatalogueCard";
+import { LibraryCardsSkeleton } from "./LibrarySkeleton";
 import { PaperListTable } from "./PaperListTable";
 
 export type LibraryViewMode = "cards" | "list";
@@ -24,6 +33,13 @@ export type LibrarySortKey = "added" | "title" | "year";
 
 const VIEW_STORAGE_KEY = "resumma-library-view";
 const VIEW_CHANGE_EVENT = "resumma-library-view-change";
+const UNDO_WINDOW_MS = 6000;
+
+interface PendingDeleteToast {
+  id: string;
+  title: string;
+  open: boolean;
+}
 
 function readStoredView(): LibraryViewMode {
   try {
@@ -67,10 +83,20 @@ export interface LibraryClientProps {
   initialResult: ApiResult<PaperListItem[]>;
 }
 
-/** Interactive reading desk view with Cards/List toggle, search, and sort. */
+/**
+ * Interactive reading desk view with Cards/List toggle, search, sort,
+ * EmptyState, Skeleton loading on retry, Error Note with retry, and 6s Undo delete.
+ */
 export function LibraryClient({ initialResult }: LibraryClientProps) {
+  const [result, setResult] = useState<ApiResult<PaperListItem[]>>(initialResult);
+  const [isRetrying, setIsRetrying] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<LibrarySortKey>("added");
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
+  const [toasts, setToasts] = useState<PendingDeleteToast[]>([]);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deleteTimersRef = useRef<Map<string, number>>(new Map());
 
   const viewMode = useSyncExternalStore<LibraryViewMode>(
     subscribeViewMode,
@@ -78,23 +104,24 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
     () => "cards",
   );
 
-  const papers = useMemo(
-    () => (initialResult.ok ? initialResult.data : []),
-    [initialResult],
-  );
+  const visiblePapers = useMemo(() => {
+    if (!result.ok) return [];
+    const hidden = new Set(pendingDeleteIds);
+    return result.data.filter((paper) => !hidden.has(paper.id));
+  }, [result, pendingDeleteIds]);
 
   const filteredAndSorted = useMemo(() => {
     const needle = query.trim().toLowerCase();
 
     const filtered = needle
-      ? papers.filter((paper) => {
+      ? visiblePapers.filter((paper) => {
           const titleMatch = (paper.title ?? "").toLowerCase().includes(needle);
           const authorMatch = paper.authors.some((author) =>
             author.toLowerCase().includes(needle),
           );
           return titleMatch || authorMatch;
         })
-      : papers;
+      : visiblePapers;
 
     return [...filtered].sort((a, b) => {
       if (sortBy === "title") {
@@ -111,113 +138,222 @@ export function LibraryClient({ initialResult }: LibraryClientProps) {
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
     });
-  }, [papers, query, sortBy]);
+  }, [visiblePapers, query, sortBy]);
+
+  async function handleRetry() {
+    setIsRetrying(true);
+    const fresh = await listPapers();
+    setResult(fresh);
+    setIsRetrying(false);
+  }
+
+  function handleRequestDelete(paper: PaperListItem) {
+    if (deleteTimersRef.current.has(paper.id)) {
+      return;
+    }
+
+    const titleText = paper.title?.trim() || "Untitled paper";
+    setDeleteError(null);
+    setPendingDeleteIds((prev) =>
+      prev.includes(paper.id) ? prev : [...prev, paper.id],
+    );
+    setToasts((prev) => [
+      ...prev.filter((t) => t.id !== paper.id),
+      { id: paper.id, title: titleText, open: true },
+    ]);
+
+    const timerId = window.setTimeout(async () => {
+      deleteTimersRef.current.delete(paper.id);
+      setToasts((prev) => prev.filter((t) => t.id !== paper.id));
+
+      const res = await deletePaper(paper.id);
+      if (!res.ok) {
+        setPendingDeleteIds((prev) => prev.filter((id) => id !== paper.id));
+        setDeleteError(
+          `Could not remove \u2018${titleText}\u2019: ${res.error.message}`,
+        );
+        return;
+      }
+
+      setResult((prev) => {
+        if (!prev.ok) return prev;
+        return {
+          ok: true,
+          data: prev.data.filter((item) => item.id !== paper.id),
+        };
+      });
+      setPendingDeleteIds((prev) => prev.filter((id) => id !== paper.id));
+    }, UNDO_WINDOW_MS);
+
+    deleteTimersRef.current.set(paper.id, timerId);
+  }
+
+  function handleUndoDelete(paperId: string) {
+    const timerId = deleteTimersRef.current.get(paperId);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      deleteTimersRef.current.delete(paperId);
+    }
+
+    setPendingDeleteIds((prev) => prev.filter((id) => id !== paperId));
+    setToasts((prev) => prev.filter((t) => t.id !== paperId));
+  }
 
   const isFiltered = query.trim().length > 0;
   const countLabel = isFiltered
-    ? `${filteredAndSorted.length} of ${papers.length} ${papers.length === 1 ? "paper" : "papers"}`
-    : `${papers.length} ${papers.length === 1 ? "paper" : "papers"}`;
+    ? `${filteredAndSorted.length} of ${visiblePapers.length} ${visiblePapers.length === 1 ? "paper" : "papers"}`
+    : `${visiblePapers.length} ${visiblePapers.length === 1 ? "paper" : "papers"}`;
 
   return (
-    <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3">
-          <Eyebrow index="§" label="LIBRARY" />
-          <div className="flex flex-wrap items-baseline gap-4">
-            <h1 className="font-display text-[clamp(2.5rem,2.1rem+1.6vw,3.5rem)] leading-[1.06] tracking-[-0.01em] text-ink">
-              Your reading desk
-            </h1>
-            <span className="t-mono text-graphite">{countLabel}</span>
-          </div>
-        </div>
-
-        <Link
-          href="/new"
-          className={buttonClassName({ variant: "primary" })}
-        >
-          <span>New summary</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </header>
-
-      <Rule className="my-6" />
-
-      {!initialResult.ok ? (
-        <Note variant="error" title="Could not load library">
-          {initialResult.error.message}
-        </Note>
-      ) : papers.length === 0 ? (
-        <p className="t-reading text-graphite">
-          No papers on the desk yet. Start by uploading a PDF.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="w-full sm:max-w-xs">
-                <Input
-                  type="search"
-                  aria-label="Filter papers by title or author"
-                  placeholder="Filter by title or author…"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </div>
-
-              <div className="w-full sm:w-48">
-                <Select
-                  aria-label="Sort papers"
-                  value={sortBy}
-                  onChange={(event) =>
-                    setSortBy(event.target.value as LibrarySortKey)
-                  }
-                >
-                  <option value="added">Sort: Added</option>
-                  <option value="title">Sort: Title</option>
-                  <option value="year">Sort: Year</option>
-                </Select>
-              </div>
+    <ToastProvider duration={UNDO_WINDOW_MS}>
+      <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3">
+            <Eyebrow index="§" label="LIBRARY" />
+            <div className="flex flex-wrap items-baseline gap-4">
+              <h1 className="font-display text-[clamp(2.5rem,2.1rem+1.6vw,3.5rem)] leading-[1.06] tracking-[-0.01em] text-ink">
+                Your reading desk
+              </h1>
+              {result.ok && !isRetrying ? (
+                <span className="t-mono text-graphite">{countLabel}</span>
+              ) : null}
             </div>
-
-            <Tabs
-              value={viewMode}
-              onValueChange={(value) => {
-                if (value === "cards" || value === "list") {
-                  writeStoredView(value);
-                }
-              }}
-            >
-              <TabsList aria-label="Library view mode">
-                <TabsTrigger value="cards">Cards</TabsTrigger>
-                <TabsTrigger value="list">List</TabsTrigger>
-              </TabsList>
-            </Tabs>
           </div>
 
-          {filteredAndSorted.length === 0 ? (
-            <div className="flex flex-col items-start gap-3 rounded-[var(--radius-2)] border border-rule bg-surface p-6">
-              <p className="t-reading text-graphite">
-                No papers match &ldquo;{query.trim()}&rdquo;.
-              </p>
-              <Button
-                variant="quiet"
-                size="sm"
-                onClick={() => setQuery("")}
-              >
-                Clear filter
+          <Link
+            href="/new"
+            className={buttonClassName({ variant: "primary" })}
+          >
+            <span>New summary</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </header>
+
+        <Rule className="my-6" />
+
+        {deleteError ? (
+          <Note variant="error" title="Removal failed" className="mb-6">
+            {deleteError}
+          </Note>
+        ) : null}
+
+        {isRetrying ? (
+          <LibraryCardsSkeleton />
+        ) : !result.ok ? (
+          <Note variant="error" title="Could not load library">
+            <p>{result.error.message}</p>
+            <div className="mt-3">
+              <Button variant="secondary" size="sm" onClick={handleRetry}>
+                Retry
               </Button>
             </div>
-          ) : viewMode === "list" ? (
-            <PaperListTable papers={filteredAndSorted} />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredAndSorted.map((paper) => (
-                <CatalogueCard key={paper.id} paper={paper} />
-              ))}
+          </Note>
+        ) : visiblePapers.length === 0 ? (
+          <EmptyState
+            message="Nothing on the desk yet."
+            action={
+              <Link
+                href="/new"
+                className={buttonClassName({ variant: "primary" })}
+              >
+                <span>Summarize your first paper</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="w-full sm:max-w-xs">
+                  <Input
+                    type="search"
+                    aria-label="Filter papers by title or author"
+                    placeholder="Filter by title or author…"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </div>
+
+                <div className="w-full sm:w-48">
+                  <Select
+                    aria-label="Sort papers"
+                    value={sortBy}
+                    onChange={(event) =>
+                      setSortBy(event.target.value as LibrarySortKey)
+                    }
+                  >
+                    <option value="added">Sort: Added</option>
+                    <option value="title">Sort: Title</option>
+                    <option value="year">Sort: Year</option>
+                  </Select>
+                </div>
+              </div>
+
+              <Tabs
+                value={viewMode}
+                onValueChange={(value) => {
+                  if (value === "cards" || value === "list") {
+                    writeStoredView(value);
+                  }
+                }}
+              >
+                <TabsList aria-label="Library view mode">
+                  <TabsTrigger value="cards">Cards</TabsTrigger>
+                  <TabsTrigger value="list">List</TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
-          )}
-        </div>
-      )}
-    </section>
+
+            {filteredAndSorted.length === 0 ? (
+              <div className="flex flex-col items-start gap-3 rounded-[var(--radius-2)] border border-rule bg-surface p-6">
+                <p className="t-reading text-graphite">
+                  No papers match &ldquo;{query.trim()}&rdquo;.
+                </p>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  onClick={() => setQuery("")}
+                >
+                  Clear filter
+                </Button>
+              </div>
+            ) : viewMode === "list" ? (
+              <PaperListTable
+                papers={filteredAndSorted}
+                onDelete={handleRequestDelete}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {filteredAndSorted.map((paper) => (
+                  <CatalogueCard
+                    key={paper.id}
+                    paper={paper}
+                    onDelete={handleRequestDelete}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {toasts.map((toast) => (
+        <Toast
+          key={toast.id}
+          open={toast.open}
+          duration={UNDO_WINDOW_MS}
+          onOpenChange={(open) => {
+            if (!open) {
+              setToasts((prev) => prev.filter((item) => item.id !== toast.id));
+            }
+          }}
+          title={`Removed \u2018${toast.title}\u2019`}
+          actionLabel="Undo"
+          onAction={() => handleUndoDelete(toast.id)}
+        />
+      ))}
+      <ToastViewport />
+    </ToastProvider>
   );
 }

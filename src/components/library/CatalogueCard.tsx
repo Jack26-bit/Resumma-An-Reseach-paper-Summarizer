@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui";
 import type { PaperListItem } from "@/lib/data/papers";
 import {
   formatAuthors,
@@ -9,6 +10,7 @@ import {
 
 export interface CatalogueCardProps {
   paper: PaperListItem;
+  onDelete?: (paper: PaperListItem) => void;
   className?: string;
 }
 
@@ -17,7 +19,11 @@ export interface CatalogueCardProps {
  * Renders a 2px radius surface panel, mono call number, Source Serif 20px title,
  * authors, small-caps metadata, available depths, and a 2px status rule.
  */
-export function CatalogueCard({ paper, className = "" }: CatalogueCardProps) {
+export function CatalogueCard({
+  paper,
+  onDelete,
+  className = "",
+}: CatalogueCardProps) {
   const callNumber = formatCallNumber(paper);
   const statusMeta = getStatusPresentation(paper.status);
   const specLine = formatSpecLine(paper);
@@ -57,9 +63,26 @@ export function CatalogueCard({ paper, className = "" }: CatalogueCardProps) {
           </p>
         </div>
 
-        <div className="flex flex-col gap-1 border-t-[length:var(--rule-hairline)] border-rule pt-3">
-          <p className="t-label text-graphite">{specLine}</p>
-          <p className="t-label text-ink">{depthsText}</p>
+        <div className="flex items-end justify-between gap-3 border-t-[length:var(--rule-hairline)] border-rule pt-3">
+          <div className="flex flex-col gap-1">
+            <p className="t-label text-graphite">{specLine}</p>
+            <p className="t-label text-ink">{depthsText}</p>
+          </div>
+          {onDelete ? (
+            <button
+              type="button"
+              aria-label={`Remove ${titleText}`}
+              onClick={() => onDelete(paper)}
+              className={buttonClassName({
+                variant: "quiet",
+                size: "sm",
+                className:
+                  "relative z-10 shrink-0 text-graphite hover:text-oxblood",
+              })}
+            >
+              Remove
+            </button>
+          ) : null}
         </div>
       </div>
 

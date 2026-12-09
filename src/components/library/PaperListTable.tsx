@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonClassName } from "@/components/ui";
 import type { PaperListItem } from "@/lib/data/papers";
 import {
   formatAddedDate,
@@ -8,6 +9,7 @@ import {
 
 export interface PaperListTableProps {
   papers: PaperListItem[];
+  onDelete?: (paper: PaperListItem) => void;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface PaperListTableProps {
  * heavy 2px top and bottom rules, 1px hairline under thead, no vertical lines,
  * no zebra stripes, tabular monospace dates and numbers.
  */
-export function PaperListTable({ papers }: PaperListTableProps) {
+export function PaperListTable({ papers, onDelete }: PaperListTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse border-t-[length:var(--rule-heavy)] border-b-[length:var(--rule-heavy)] border-ink text-left">
@@ -39,6 +41,11 @@ export function PaperListTable({ papers }: PaperListTableProps) {
             <th scope="col" className="t-label py-3 text-right text-graphite">
               Added
             </th>
+            {onDelete ? (
+              <th scope="col" className="t-label py-3 pl-4 text-right text-graphite">
+                <span className="sr-only">Actions</span>
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody className="divide-y divide-rule/50">
@@ -79,6 +86,22 @@ export function PaperListTable({ papers }: PaperListTableProps) {
                 <td className="t-mono whitespace-nowrap py-3.5 text-right text-graphite">
                   {formatAddedDate(paper.created_at)}
                 </td>
+                {onDelete ? (
+                  <td className="whitespace-nowrap py-3.5 pl-4 text-right">
+                    <button
+                      type="button"
+                      aria-label={`Remove ${titleText}`}
+                      onClick={() => onDelete(paper)}
+                      className={buttonClassName({
+                        variant: "quiet",
+                        size: "sm",
+                        className: "text-graphite hover:text-oxblood",
+                      })}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                ) : null}
               </tr>
             );
           })}
