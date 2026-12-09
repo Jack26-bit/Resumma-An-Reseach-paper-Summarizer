@@ -1,0 +1,91 @@
+/*
+ * Folio design tokens — Vellum (light, default) and Reading Room (dark).
+ * Colours checked for WCAG AA contrast via `npm run contrast`.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Vellum palette */
+  --bg: #F3EEE4;
+  --surface: #FAF7F0;
+  --raised: #FFFDF8;
+  --ink: #17150F;
+  --graphite: #4A463E;
+  --rule: #D9D0BF;
+  --oxblood: #6B1F24;
+  --brass: #9C7A3C;
+  --verdigris: #2F5D57;
+
+  /* Spacing scale (4px base) */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Radii (0, 2, 4, 6px only) */
+  --radius-0: 0px;
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+
+  /* Rule widths */
+  --rule-hairline: 1px;
+  --rule-heavy: 2px;
+
+  /* Motion durations & easing */
+  --duration-fast: 150ms;
+  --duration-panel: 260ms;
+  --duration-moment: 550ms;
+  --ease-in: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.4, 0, 1, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Reading Room palette */
+  --bg: #12110E;
+  --surface: #1B1914;
+  --raised: #24211B;
+  --ink: #ECE6D8;
+  --graphite: #A9A193;
+  --rule: #34302A;
+  /* Lifted from #C0606A so oxblood passes WCAG AA (>= 4.5:1) on --surface and --raised */
+  --oxblood: #CB7079;
+  --brass: #C2A05E;
+  --verdigris: #6FA79E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --bg: #12110E;
+    --surface: #1B1914;
+    --raised: #24211B;
+    --ink: #ECE6D8;
+    --graphite: #A9A193;
+    --rule: #34302A;
+    --oxblood: #CB7079;
+    --brass: #C2A05E;
+    --verdigris: #6FA79E;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-panel: 0ms;
+    --duration-moment: 0ms;
+  }
+}
