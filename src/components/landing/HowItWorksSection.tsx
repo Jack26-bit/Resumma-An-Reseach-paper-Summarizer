@@ -1,5 +1,21 @@
+import type { CSSProperties } from "react";
 import { Eyebrow } from "@/components/ui";
 import { SPECIMEN, findSpecimenPoint } from "@/content/specimen";
+
+const READING_ROOM_PANEL_VARS = {
+  "--surface": "#1B1914",
+  "--color-surface": "#1B1914",
+  "--ink": "#ECE6D8",
+  "--color-ink": "#ECE6D8",
+  "--graphite": "#A9A193",
+  "--color-graphite": "#A9A193",
+  "--rule": "#34302A",
+  "--color-rule": "#34302A",
+  "--brass": "#C2A05E",
+  "--color-brass": "#C2A05E",
+  "--verdigris": "#6FA79E",
+  "--color-verdigris": "#6FA79E",
+} as CSSProperties;
 
 interface StepItem {
   numeral: string;
@@ -181,7 +197,7 @@ export function HowItWorksSection() {
           </ol>
 
           <figure
-            data-theme="dark"
+            style={READING_ROOM_PANEL_VARS}
             aria-label="Trimmed specimen summary JSON output"
             className="overflow-hidden rounded-[var(--radius-2)] border border-rule bg-surface text-ink lg:col-span-7"
           >
@@ -192,7 +208,12 @@ export function HowItWorksSection() {
               </span>
             </figcaption>
 
-            <div className="overflow-x-auto px-4 py-4 sm:px-5 sm:py-5">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="summary.json excerpt"
+              className="overflow-x-auto px-4 py-4 focus-visible:outline-2 focus-visible:outline-oxblood focus-visible:outline-offset-[-2px] sm:px-5 sm:py-5"
+            >
               <pre className="m-0 font-mono text-[0.8125rem] leading-[1.55] [font-variant-numeric:tabular-nums_lining-nums]">
                 <code>
                   {lines.map((line, index) => {

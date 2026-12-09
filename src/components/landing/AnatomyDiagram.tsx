@@ -127,26 +127,44 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
   }, []);
 
   useLayoutEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
+    let cancelled = false;
+    let lastWidth = -1;
+
+    const runMeasure = () => {
+      if (cancelled) return;
+      const width = containerRef.current?.getBoundingClientRect().width ?? 0;
+      if (Math.abs(width - lastWidth) < 1) return;
+      lastWidth = width;
       measureLines();
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(runMeasure);
+      } else {
+        runMeasure();
+      }
     });
 
     const container = containerRef.current;
     const observer =
       typeof ResizeObserver !== "undefined" && container
-        ? new ResizeObserver(() => measureLines())
+        ? new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (Math.abs(width - lastWidth) < 1) return;
+            lastWidth = width;
+            measureLines();
+          })
         : null;
 
     if (observer && container) {
       observer.observe(container);
     }
 
-    window.addEventListener("resize", measureLines);
-
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener("resize", measureLines);
     };
   }, [measureLines]);
 
@@ -209,7 +227,11 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
                   }}
                   className="inline-flex items-baseline justify-end gap-2"
                 >
-                  <span className="t-mono text-[0.75rem] text-brass">
+                  <span
+                    className={`t-mono text-[0.75rem] ${
+                      isActive ? "text-oxblood" : "text-graphite"
+                    }`}
+                  >
                     {item.number}
                   </span>
                   <span
@@ -245,7 +267,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
             >
               <span
                 aria-hidden="true"
-                className="t-mono text-[0.75rem] text-brass lg:hidden"
+                className="t-mono text-[0.75rem] text-graphite lg:hidden"
               >
                 01
               </span>
@@ -269,6 +291,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
                 index={1}
                 page={pageNumber}
                 active={activeId === "ref-numeral"}
+                className="min-h-6 min-w-6 justify-center -my-2"
                 onMouseEnter={() => setActiveId("ref-numeral")}
                 onMouseLeave={() => setActiveId(null)}
                 onFocus={() => setActiveId("ref-numeral")}
@@ -276,7 +299,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
               />
               <span
                 aria-hidden="true"
-                className="ml-1 t-mono text-[0.75rem] text-brass lg:hidden"
+                className="ml-1 t-mono text-[0.75rem] text-graphite lg:hidden"
               >
                 02
               </span>
@@ -297,13 +320,13 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
               >
                 <span
                   aria-hidden="true"
-                  className="t-mono text-[0.75rem] text-brass lg:hidden"
+                  className="t-mono text-[0.75rem] text-graphite lg:hidden"
                 >
                   03
                 </span>
                 <span
                   className={`t-mono transition-colors duration-[var(--duration-fast)] ease-[var(--ease-in)] ${
-                    activeId === "page-number" ? "text-brass" : "text-ink"
+                    activeId === "page-number" ? "text-oxblood" : "text-ink"
                   }`}
                 >
                   p. {pageNumber}
@@ -324,7 +347,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
             >
               <span
                 aria-hidden="true"
-                className="mr-1.5 not-italic t-mono text-[0.75rem] text-brass lg:hidden"
+                className="mr-1.5 not-italic t-mono text-[0.75rem] text-graphite lg:hidden"
               >
                 04
               </span>
@@ -344,7 +367,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
             <div className="mb-2 flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="t-mono text-[0.75rem] text-brass lg:hidden"
+                className="t-mono text-[0.75rem] text-graphite lg:hidden"
               >
                 05
               </span>
@@ -373,7 +396,11 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
                   }}
                   className="inline-flex items-baseline gap-2"
                 >
-                  <span className="t-mono text-[0.75rem] text-brass">
+                  <span
+                    className={`t-mono text-[0.75rem] ${
+                      isActive ? "text-oxblood" : "text-graphite"
+                    }`}
+                  >
                     {item.number}
                   </span>
                   <span
@@ -400,7 +427,7 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
       >
         {CALLOUTS.map((item) => (
           <li key={item.id} className="flex items-baseline gap-4 py-3.5">
-            <span className="w-6 shrink-0 t-mono text-brass">
+            <span className="w-6 shrink-0 t-mono text-graphite">
               {item.number}
             </span>
             <div className="flex flex-col gap-1">

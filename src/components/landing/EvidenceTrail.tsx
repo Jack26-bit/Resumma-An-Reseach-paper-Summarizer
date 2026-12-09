@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import {
   useCallback,
   useLayoutEffect,
@@ -308,26 +308,44 @@ export function EvidenceTrail() {
   }, []);
 
   useLayoutEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
+    let cancelled = false;
+    let lastWidth = -1;
+
+    const runMeasure = () => {
+      if (cancelled) return;
+      const width = trailContainerRef.current?.getBoundingClientRect().width ?? 0;
+      if (Math.abs(width - lastWidth) < 1) return;
+      lastWidth = width;
       measureGeometry();
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(runMeasure);
+      } else {
+        runMeasure();
+      }
     });
 
     const trailEl = trailContainerRef.current;
     const observer =
       typeof ResizeObserver !== "undefined" && trailEl
-        ? new ResizeObserver(() => measureGeometry())
+        ? new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (Math.abs(width - lastWidth) < 1) return;
+            lastWidth = width;
+            measureGeometry();
+          })
         : null;
 
     if (observer && trailEl) {
       observer.observe(trailEl);
     }
 
-    window.addEventListener("resize", measureGeometry);
-
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener("resize", measureGeometry);
     };
   }, [measureGeometry]);
 
@@ -335,7 +353,8 @@ export function EvidenceTrail() {
   const skipAnimation = Boolean(prefersReducedMotion) || hasSettled;
 
   return (
-    <div className="mt-12 sm:mt-14">
+    <LazyMotion features={domAnimation} strict>
+      <div className="mt-12 sm:mt-14">
       <div
         ref={trailContainerRef}
         className="relative grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-12"
@@ -357,7 +376,7 @@ export function EvidenceTrail() {
                   : 0.6;
 
               return (
-                <motion.path
+                <m.path
                   key={`thread-${thread.phraseIndex}`}
                   d={thread.d}
                   fill="none"
@@ -429,7 +448,7 @@ export function EvidenceTrail() {
                   const targetOpacity = isActive ? 0.5 : 0.3;
 
                   return (
-                    <motion.path
+                    <m.path
                       key={`hl-${seg.phraseIndex}-${idx}`}
                       d={seg.d}
                       fill="none"
@@ -517,6 +536,7 @@ export function EvidenceTrail() {
                     index={1}
                     page={tldrPoint.evidence?.page ?? 1}
                     active={activePhrase === 0}
+                    className="min-h-6 min-w-6 justify-center -my-2"
                     onMouseEnter={() => setActivePhrase(0)}
                     onMouseLeave={() => setActivePhrase(null)}
                     onFocus={() => setActivePhrase(0)}
@@ -543,6 +563,7 @@ export function EvidenceTrail() {
                       index={2}
                       page={resultsPoint.evidence?.page ?? 1}
                       active={activePhrase === 1}
+                      className="min-h-6 min-w-6 justify-center -my-2"
                       onMouseEnter={() => setActivePhrase(1)}
                       onMouseLeave={() => setActivePhrase(null)}
                       onFocus={() => setActivePhrase(1)}
@@ -553,12 +574,13 @@ export function EvidenceTrail() {
                     ref={(el) => {
                       numeralRefs.current[2] = el;
                     }}
-                    className="inline-flex"
+                    className="ml-1.5 inline-flex"
                   >
                     <RefNumeral
                       index={3}
                       page={resultsPoint.evidence?.page ?? 1}
                       active={activePhrase === 2}
+                      className="min-h-6 min-w-6 justify-center -my-2"
                       onMouseEnter={() => setActivePhrase(2)}
                       onMouseLeave={() => setActivePhrase(null)}
                       onFocus={() => setActivePhrase(2)}
@@ -592,6 +614,7 @@ export function EvidenceTrail() {
           {formatDoiLabel(SPECIMEN.link)} →
         </a>
       </p>
-    </div>
+      </div>
+    </LazyMotion>
   );
 }
