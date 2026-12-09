@@ -1,5 +1,10 @@
-import { HeroSection } from "@/components/landing/HeroSection";
+import { CapabilitiesSection, HeroSection } from "@/components/landing";
 
 export default function HomePage() {
-  return <HeroSection />;
+  return (
+    <>
+      <HeroSection />
+      <CapabilitiesSection />
+    </>
+  );
 }
