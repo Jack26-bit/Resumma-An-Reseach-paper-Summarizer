@@ -1,0 +1,28 @@
+.printedPageText {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+@keyframes folioHighlightDraw {
+  from {
+    stroke-dashoffset: var(--hl-length, 0);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.highlightStroke {
+  stroke-dasharray: var(--hl-length, 0);
+  stroke-dashoffset: var(--hl-length, 0);
+  animation: folioHighlightDraw var(--hl-duration, 600ms)
+    cubic-bezier(0.2, 0, 0, 1) var(--hl-delay, 0ms) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlightStroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

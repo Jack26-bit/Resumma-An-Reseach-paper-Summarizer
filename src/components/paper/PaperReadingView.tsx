@@ -25,6 +25,7 @@ import {
   scrollToSection,
   useActiveSectionObserver,
 } from "./SectionRail";
+import { SourceDrawer } from "./SourceDrawer";
 import { SummaryColumn } from "./SummaryColumn";
 import {
   collectIndexedEvidence,
@@ -82,11 +83,13 @@ function pickInitialTab(
 interface DepthReadingGridProps {
   summary: PaperSummary;
   onOpenBottomSheet: (entry: IndexedEvidence) => void;
+  onSeeInPaper: (entry: IndexedEvidence) => void;
 }
 
 function DepthReadingGrid({
   summary,
   onOpenBottomSheet,
+  onSeeInPaper,
 }: DepthReadingGridProps) {
   const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number | null>(
     null,
@@ -210,6 +213,7 @@ function DepthReadingGrid({
                   active={activeEvidenceIndex === item.index}
                   onMouseEnter={() => setActiveEvidenceIndex(item.index)}
                   onMouseLeave={() => setActiveEvidenceIndex(null)}
+                  onSeeInPaper={() => onSeeInPaper(item)}
                 />
               </div>
             );
@@ -256,6 +260,9 @@ export function PaperReadingView({
     pickInitialTab(initialSummaries, initialTab),
   );
   const [sheetEvidence, setSheetEvidence] = useState<IndexedEvidence | null>(
+    null,
+  );
+  const [drawerEvidence, setDrawerEvidence] = useState<IndexedEvidence | null>(
     null,
   );
 
@@ -367,6 +374,7 @@ export function PaperReadingView({
                 <DepthReadingGrid
                   summary={summary}
                   onOpenBottomSheet={setSheetEvidence}
+                  onSeeInPaper={setDrawerEvidence}
                 />
               ) : (
                 <MissingDepthPanel
@@ -413,10 +421,25 @@ export function PaperReadingView({
               page={sheetEvidence.evidence.page}
               verified={sheetEvidence.evidence.verified}
               active
+              onSeeInPaper={() => {
+                const target = sheetEvidence;
+                setSheetEvidence(null);
+                setDrawerEvidence(target);
+              }}
             />
           </BottomSheetContent>
         ) : null}
       </BottomSheet>
+
+      {/* Source page drawer with hand-drawn SVG quote highlighter */}
+      <SourceDrawer
+        paperId={paper.id}
+        paperTitle={resolvedTitle}
+        hasPdf={Boolean(paper.file_path)}
+        isFixture={isFixture}
+        target={drawerEvidence}
+        onClose={() => setDrawerEvidence(null)}
+      />
     </article>
   );
 }
