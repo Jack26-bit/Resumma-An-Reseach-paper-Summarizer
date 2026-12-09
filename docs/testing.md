@@ -54,5 +54,10 @@ This check verifies that Supabase PostgreSQL RLS (`public.papers`, `public.summa
   - Re-checking against the bare project origin (`https://xavriwdmnmrqfuxbaazz.supabase.co`) with `NEXT_PUBLIC_SUPABASE_ANON_KEY`:
     - `public.papers` query as `anon`: `401` / Postgres `42501 ("permission denied for table papers")` — confirms table exists and unauthenticated reads are blocked.
     - `storage.from("papers").list("")` as `anon`: `{ data: [], error: null }` — confirms private `"papers"` bucket exists and returns no objects to `anon`.
-- **Two-user live walkthrough (User A upload → User B `/library`, `/paper/<id>`, guessed storage path)**:
-  - **Not yet run.** Blocked on removing the trailing `/rest/v1/` from `NEXT_PUBLIC_SUPABASE_URL` in `.env` / `.env.local` (and `/new` + `/paper/[id]` routes from Teammate 4 for the full browser UI path). Update this section after running the live check.
+- **2026-12-09 — Two-user live RLS & Library verification (`next start` + Supabase `xavriwdmnmrqfuxbaazz.supabase.co`)**:
+  - **Setup fixes verified**: removed trailing `/rest/v1/` from `NEXT_PUBLIC_SUPABASE_URL`, turned **Confirm email** OFF in Supabase Auth, and applied [0002_grant_authenticated.sql](../supabase/migrations/0002_grant_authenticated.sql) (`GRANT SELECT, INSERT, UPDATE, DELETE` to `authenticated` on `papers`, `summaries`, `questions`; `REVOKE ALL` from `anon`).
+  - **User A**: signed up via `/signup`, redirected to `/library`, uploaded a PDF to `{userA_id}/{paper1_id}.pdf` and created paper rows.
+  - **User B (`/library`)**: signed up via `/signup` in a fresh browser context, landed on `/library`, and observed `"Nothing on the desk yet."` — zero papers from User A were visible.
+  - **User B (`/paper/<paper1_id>`)**: navigating to User A's paper URL returned `HTTP 404` (Teammate 4's `/paper/[id]` route is not yet built), and querying `public.papers` for `paper1_id` under User B's JWT returned `0` rows (`[]`).
+  - **User B (guessed storage path `{userA_id}/{paper1_id}.pdf`)**: calling `supabase.storage.from("papers").createSignedUrl(..., 60)` and `.download(...)` under User B's JWT both failed with `"Object not found"` (Storage RLS `papers_bucket_select_own` prevented access).
+  - **Cleanup**: deleted User A's test papers and storage object after the check.
