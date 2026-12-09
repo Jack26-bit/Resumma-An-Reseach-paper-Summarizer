@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { Eyebrow, Rule } from "@/components/ui";
+import type { Depth } from "@/lib/types";
+import { DepthPicker } from "./DepthPicker";
 import { PdfDropZone } from "./PdfDropZone";
 
 /**
  * Client shell for `/new` (New summary).
- * Step 2 implements the PDF drop zone and validation; Steps 3 and 4 add the depth picker and submission pipeline.
+ * Steps 2–3 implement the PDF drop zone and reading-depth selector; Step 4 adds submission and progress.
  */
 export function NewSummaryClient() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [depth, setDepth] = useState<Depth>("understand");
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
@@ -25,6 +28,10 @@ export function NewSummaryClient() {
       <div className="max-w-[760px]">
         <PdfDropZone file={selectedFile} onFileSelect={setSelectedFile} />
       </div>
+
+      <Rule className="my-10" />
+
+      <DepthPicker value={depth} onChange={setDepth} />
     </section>
   );
 }
