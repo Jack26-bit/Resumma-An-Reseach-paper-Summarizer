@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   ProvenanceLegend,
   Rule,
   Select,
+  Sidenote,
   Tabs,
   TabsContent,
   TabsList,
@@ -14,7 +16,10 @@ import {
 } from "@/components/ui";
 import type { PaperRow, QuestionRow, SummaryRow } from "@/lib/data/types";
 import type { Depth, PaperSummary } from "@/lib/types";
+import { MissingDepthPanel } from "./MissingDepthPanel";
 import { SECTION_META } from "./sections";
+import { SummaryColumn } from "./SummaryColumn";
+import { collectIndexedEvidence } from "./summary-utils";
 
 export type ReadingTab = Depth | "ask";
 
@@ -65,20 +70,26 @@ function pickInitialTab(
 
 /**
  * Annotated scholarly reading view for `/paper/[id]`.
- * Step 5 establishes the header, tabs, provenance legend, and responsive three-column grid;
- * Steps 6–11 populate the summary body, aligned marginalia, section rail, source drawer, Ask tab, and export/print.
+ * Steps 5–6 render the header, tabs, provenance legend, three-column reading grid,
+ * summary body, and on-demand depth generation; Steps 7–11 add aligned marginalia,
+ * scroll-tracked section rail, source drawer, Ask tab, and export/print.
  */
 export function PaperReadingView({
   paper,
-  summaries,
+  summaries: initialSummaries,
   initialQuestions,
   initialTab,
   isFixture = false,
 }: PaperReadingViewProps) {
+  const router = useRouter();
+  const [summaries, setSummaries] = useState<SummaryRow[]>(initialSummaries);
   const [activeTab, setActiveTab] = useState<ReadingTab>(() =>
-    pickInitialTab(summaries, initialTab),
+    pickInitialTab(initialSummaries, initialTab),
   );
   const [selectedSectionId, setSelectedSectionId] = useState("sec-tldr");
+  const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number | null>(
+    null,
+  );
 
   const summaryByDepth = useMemo(() => {
     const map = new Map<Depth, PaperSummary>();
@@ -108,7 +119,7 @@ export function PaperReadingView({
     { id: "sec-tldr", label: "TL;DR" },
     ...SECTION_META.map((sec) => ({
       id: `sec-${sec.key}`,
-      label: `${sec.number}. ${sec.label}`,
+      label: `§ ${sec.number} ${sec.label}`,
     })),
     { id: "sec-key-terms", label: "Key terms" },
     { id: "sec-not-reported", label: "Not reported" },
@@ -126,6 +137,26 @@ export function PaperReadingView({
         block: "start",
       });
     }
+  }
+
+  function handleDepthGenerated(depth: Depth, generated: PaperSummary) {
+    setSummaries((prev) => {
+      const filtered = prev.filter((row) => row.depth !== depth);
+      return [
+        ...filtered,
+        {
+          id: `generated-${depth}`,
+          paper_id: paper.id,
+          user_id: paper.user_id,
+          depth,
+          content: generated,
+          model: null,
+          prompt_version: null,
+          created_at: new Date().toISOString(),
+        },
+      ];
+    });
+    router.refresh();
   }
 
   return (
@@ -168,7 +199,10 @@ export function PaperReadingView({
 
       <Tabs
         value={activeTab}
-        onValueChange={(val) => setActiveTab(val as ReadingTab)}
+        onValueChange={(val) => {
+          setActiveEvidenceIndex(null);
+          setActiveTab(val as ReadingTab);
+        }}
       >
         <TabsList aria-label="Paper reading depth and questions">
           {DEPTH_TABS.map((tab) => (
@@ -183,84 +217,91 @@ export function PaperReadingView({
 
         {DEPTH_TABS.map((tab) => {
           const summary = summaryByDepth.get(tab.value);
+          const evidence = summary ? collectIndexedEvidence(summary) : null;
+
           return (
             <TabsContent key={tab.value} value={tab.value} className="pt-8">
-              <div className="mb-6 min-[1200px]:hidden">
-                <div className="max-w-xs">
-                  <Select
-                    label="Contents"
-                    value={selectedSectionId}
-                    onChange={(event) =>
-                      handleContentsChange(event.target.value)
-                    }
-                  >
-                    {tocOptions.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between">
-                <aside
-                  aria-label="Section contents"
-                  className="hidden min-[1200px]:block"
-                >
-                  <nav className="sticky top-6 flex flex-col gap-1 border-t border-rule pt-3">
-                    {tocOptions.map((item) => (
-                      <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        className="py-1.5 font-sans text-[0.875rem] text-graphite transition-colors duration-[var(--duration-fast)] hover:text-ink"
+              {summary && evidence ? (
+                <>
+                  <div className="mb-6 min-[1200px]:hidden">
+                    <div className="max-w-xs">
+                      <Select
+                        label="Contents"
+                        value={selectedSectionId}
+                        onChange={(event) =>
+                          handleContentsChange(event.target.value)
+                        }
                       >
-                        {item.label}
-                      </a>
-                    ))}
-                  </nav>
-                </aside>
-
-                <div className="t-reading min-w-0 text-ink">
-                  {summary ? (
-                    <div className="flex flex-col gap-8">
-                      <section id="sec-tldr" className="scroll-mt-6">
-                        <p className="font-serif text-[1.375rem] leading-[1.5] text-ink">
-                          {summary.tldr.text}
-                        </p>
-                      </section>
-                      {summary.sections.map((section) => (
-                        <section
-                          key={section.key}
-                          id={`sec-${section.key}`}
-                          className="scroll-mt-6 border-t border-rule pt-6"
-                        >
-                          <p className="t-label mb-3 text-graphite">
-                            {section.key.replace("_", " ")}
-                          </p>
-                          <p className="t-reading text-ink">
-                            {section.points.length}{" "}
-                            {section.points.length === 1 ? "point" : "points"}
-                          </p>
-                        </section>
-                      ))}
+                        {tocOptions.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </Select>
                     </div>
-                  ) : (
-                    <p className="t-reading text-graphite">
-                      No {tab.label} summary generated yet.
-                    </p>
-                  )}
-                </div>
-
-                <aside
-                  aria-label="Marginalia"
-                  className="hidden min-[1200px]:block"
-                >
-                  <div className="border-l border-rule pl-3.5">
-                    <p className="t-label text-graphite">Marginalia</p>
                   </div>
-                </aside>
-              </div>
+
+                  <div className="grid grid-cols-1 gap-8 min-[1200px]:grid-cols-[200px_minmax(0,68ch)_300px] min-[1200px]:justify-between">
+                    <aside
+                      aria-label="Section contents"
+                      className="hidden min-[1200px]:block"
+                    >
+                      <nav className="sticky top-6 flex flex-col gap-1 border-t border-rule pt-3">
+                        {tocOptions.map((item) => (
+                          <a
+                            key={item.id}
+                            href={`#${item.id}`}
+                            className="py-1.5 font-sans text-[0.875rem] text-graphite transition-colors duration-[var(--duration-fast)] hover:text-ink"
+                          >
+                            {item.label}
+                          </a>
+                        ))}
+                      </nav>
+                    </aside>
+
+                    <SummaryColumn
+                      summary={summary}
+                      indexByPointId={evidence.indexByPointId}
+                      activeEvidenceIndex={activeEvidenceIndex}
+                      onHighlightEvidence={setActiveEvidenceIndex}
+                      onSelectEvidence={(entry) =>
+                        setActiveEvidenceIndex(entry.index)
+                      }
+                    />
+
+                    <aside
+                      aria-label="Marginalia"
+                      className="hidden min-[1200px]:block"
+                    >
+                      <div className="flex flex-col gap-6">
+                        {evidence.items.map((item) => (
+                          <Sidenote
+                            key={item.pointId}
+                            id={`sidenote-${item.index}`}
+                            index={item.index}
+                            section={item.sectionLabel}
+                            quote={item.evidence.quote}
+                            page={item.evidence.page}
+                            verified={item.evidence.verified}
+                            active={activeEvidenceIndex === item.index}
+                            onMouseEnter={() =>
+                              setActiveEvidenceIndex(item.index)
+                            }
+                            onMouseLeave={() => setActiveEvidenceIndex(null)}
+                          />
+                        ))}
+                      </div>
+                    </aside>
+                  </div>
+                </>
+              ) : (
+                <MissingDepthPanel
+                  paperId={paper.id}
+                  depth={tab.value}
+                  hasPdf={Boolean(paper.file_path) && !isFixture}
+                  onGenerated={handleDepthGenerated}
+                />
+              )}
             </TabsContent>
           );
         })}
