@@ -27,3 +27,22 @@ export type { SkeletonProps } from "./Skeleton";
 
 export { EmptyState } from "./EmptyState";
 export type { EmptyStateProps } from "./EmptyState";
+
+export { ProvenanceMark } from "./ProvenanceMark";
+export type { ProvenanceMarkProps, ProvenanceVariant } from "./ProvenanceMark";
+
+export { ProvenanceLegend } from "./ProvenanceLegend";
+export type { ProvenanceLegendProps } from "./ProvenanceLegend";
+
+export { AiText } from "./AiText";
+export type { AiTextProps } from "./AiText";
+
+export { RefNumeral } from "./RefNumeral";
+export type { RefNumeralProps } from "./RefNumeral";
+
+export { Sidenote } from "./Sidenote";
+export type { SidenoteProps } from "./Sidenote";
+
+export { ProgressLine } from "./ProgressLine";
+export type { ProgressLineProps } from "./ProgressLine";
+
