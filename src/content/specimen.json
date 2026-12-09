@@ -1,0 +1,218 @@
+{
+  "title": "Automated calibration and control for polarization-resolved second harmonic generation on commercial microscopes",
+  "authors": [
+    "Elisabeth I. Romijn",
+    "Andreas Finnøy",
+    "Rajesh Kumar",
+    "Magnus B. Lilledahl"
+  ],
+  "year": "2018",
+  "licence": "CC BY 4.0",
+  "link": "https://doi.org/10.1371/journal.pone.0195027",
+  "depth": "understand",
+  "model": "gemini-3.1-flash-lite",
+  "promptVersion": "summary-v2",
+  "summary": {
+    "title": "Automated calibration and control for polarization-resolved second harmonic generation on commercial microscopes",
+    "authors": [
+      "Elisabeth I. Romijn",
+      "Andreas Finnøy",
+      "Rajesh Kumar",
+      "Magnus B. Lilledahl"
+    ],
+    "year": "2018",
+    "tldr": {
+      "id": "tldr-0",
+      "text": "The authors present an automated system for calibrating polarization control in commercial multiphoton microscopes, enabling easier polarization-resolved second harmonic generation (P-SHG) imaging.",
+      "provenance": "paper",
+      "evidence": {
+        "quote": "In this paper we present a setup for P-SHG which is readily incorporated on commercial multiphoton microscopes.",
+        "page": 1,
+        "verified": true
+      }
+    },
+    "sections": [
+      {
+        "key": "problem",
+        "points": [
+          {
+            "id": "problem-1",
+            "text": "Manual calibration of polarization optics on commercial microscopes is a tedious, time-consuming process prone to errors.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "Manual calibration and adjustment of the polarization control on a commercial microscope is a tedious procedure",
+              "page": 2,
+              "verified": true
+            }
+          },
+          {
+            "id": "problem-2",
+            "text": "Optical components within commercial microscopes, such as dichroic mirrors, modify the laser's polarization state before it reaches the imaging plane.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "any optical component in the microscope prior to the imaging plane, especially the dichroic mirror, modify the polarization state of the laser",
+              "page": 2,
+              "verified": true
+            }
+          }
+        ]
+      },
+      {
+        "key": "method",
+        "points": [
+          {
+            "id": "method-1",
+            "text": "The setup incorporates a motorized quarter-wave plate (QWP) and half-wave plate (HWP) before the microscope entrance for automated polarization control.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "The polarization control consisted of a QWP (AQWP10M-980, Thorlabs) and HWP (AHWP10M-980, Thorlabs), mounted in motorized rotation stages",
+              "page": 4,
+              "verified": true
+            }
+          },
+          {
+            "id": "method-2",
+            "text": "The system replaces the objective with an analyzer and power meter to map and fit the polarization state at the imaging plane.",
+            "provenance": "ai",
+            "evidence": null
+          },
+          {
+            "id": "method-3",
+            "text": "Calibration uses nonlinear regression in Matlab to map QWP and HWP angles to the desired polarization states.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "These measurements were used to fit Eq 3, where four input variables (Iα, ϕ0, θ0 and α0) were used to estimate six unknown parameters",
+              "page": 5,
+              "verified": true
+            }
+          }
+        ]
+      },
+      {
+        "key": "data",
+        "points": [
+          {
+            "id": "data-1",
+            "text": "The researchers utilized a Leica TCS SP8 and a Zeiss LSM 510 Meta confocal microscope to test and validate their calibration system.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "A polarization control was tested on a Leica TCS SP8 confocal microscope. ... the calibration procedure was also performed on a Zeiss LSM 510 Meta",
+              "page": 4,
+              "verified": false
+            }
+          },
+          {
+            "id": "data-2",
+            "text": "Tendon tissue from a chicken specimen was used as a model sample to test the P-SHG calibration in biological imaging.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "Tendon was used as a model tissue to test the polarization calibration. The sample was excised from a chicken specimen obtained commercially",
+              "page": 7,
+              "verified": true
+            }
+          }
+        ]
+      },
+      {
+        "key": "results",
+        "points": [
+          {
+            "id": "results-1",
+            "text": "The automated system successfully maps and provides the necessary waveplate combinations for both linear and circular polarization.",
+            "provenance": "ai",
+            "evidence": null
+          },
+          {
+            "id": "results-2",
+            "text": "Calibration results show that optical system characteristics are highly dependent on the specific microscope hardware.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "The results show that calibration settings are highly system dependent. We also show that the accuracy of the polarization control is easily quantified",
+              "page": 1,
+              "verified": true
+            }
+          },
+          {
+            "id": "results-3",
+            "text": "While two different waveplate combinations can provide the same linear polarization, the resulting SHG measurements for tendon show slight differences in fiber angle determination.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "The polarization measurements indicate that the susceptibility ratios is similar, but the determined fiber angle is shifted by approximately 15˚",
+              "page": 11,
+              "verified": true
+            }
+          }
+        ]
+      },
+      {
+        "key": "limitations",
+        "points": [
+          {
+            "id": "limitations-1",
+            "text": "The current calibration process is time-consuming, with detailed ellipticity mapping taking approximately 2 hours to measure.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "A detailed ellipticity map, such as in Fig 5a, takes about 2 hours to measure.",
+              "page": 12,
+              "verified": true
+            }
+          },
+          {
+            "id": "limitations-2",
+            "text": "Any alteration to the microscope's optical path requires recalibration, as the phase and reflection changes are system-specific.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "Any change of filter or dichroic mirror will change the phase and reflection introduced in the microscope and the calibration has to be reapplied",
+              "page": 12,
+              "verified": true
+            }
+          }
+        ]
+      },
+      {
+        "key": "future_work",
+        "points": [
+          {
+            "id": "future_1",
+            "text": "Optimization of the Matlab calibration code and sequence could further reduce the time required for calibration.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "Optimization of the Matlab code used to run the calibration can further reduce the time required",
+              "page": 12,
+              "verified": true
+            }
+          },
+          {
+            "id": "future_2",
+            "text": "Improvements to the system may include hardware adjustments if the polarization accuracy does not meet desired standards.",
+            "provenance": "paper",
+            "evidence": {
+              "quote": "the calibration has to be controlled and might be improved by realigning the QWP and/or HWP.",
+              "page": 12,
+              "verified": true
+            }
+          }
+        ]
+      }
+    ],
+    "keyTerms": [
+      {
+        "term": "P-SHG",
+        "meaning": "Polarization-resolved second harmonic generation microscopy, a technique used to study the orientation and structure of ordered molecules."
+      },
+      {
+        "term": "Ellipticity",
+        "meaning": "A measure of the polarization state, ranging from 0 for linearly polarized light to 1 for circularly polarized light."
+      },
+      {
+        "term": "Second order susceptibility tensor",
+        "meaning": "A mathematical representation that relates the incoming electric field to the generated harmonic field in SHG, providing molecular specificity."
+      }
+    ],
+    "notReported": [
+      "Dataset licence",
+      "Hardware cost"
+    ],
+    "unverifiedCount": 1
+  }
+}
