@@ -59,6 +59,13 @@ alter table public.papers enable row level security;
 alter table public.summaries enable row level security;
 alter table public.questions enable row level security;
 
+-- Grant table-level privileges to authenticated users (RLS policies below enforce owner-only access).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.papers to authenticated;
+grant select, insert, update, delete on table public.summaries to authenticated;
+grant select, insert, update, delete on table public.questions to authenticated;
+revoke all on table public.papers, public.summaries, public.questions from anon;
+
 -- papers: allow an authenticated user to read only their own paper rows.
 create policy "papers_select_own"
   on public.papers
