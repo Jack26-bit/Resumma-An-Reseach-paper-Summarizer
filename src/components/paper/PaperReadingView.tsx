@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import type { PaperRow, QuestionRow, SummaryRow } from "@/lib/data/types";
 import type { Depth, PaperSummary } from "@/lib/types";
+import { AskTab } from "./AskTab";
 import { MissingDepthPanel } from "./MissingDepthPanel";
 import {
   SectionRail,
@@ -389,12 +390,14 @@ export function PaperReadingView({
         })}
 
         <TabsContent value="ask" className="pt-8">
-          <div className="max-w-[68ch]">
-            <p className="t-reading text-graphite">
-              Ask this paper ({initialQuestions.length} saved{" "}
-              {initialQuestions.length === 1 ? "question" : "questions"}).
-            </p>
-          </div>
+          <AskTab
+            paperId={paper.id}
+            hasPdf={Boolean(paper.file_path)}
+            isFixture={isFixture}
+            initialQuestions={initialQuestions}
+            onOpenBottomSheet={setSheetEvidence}
+            onSeeInPaper={setDrawerEvidence}
+          />
         </TabsContent>
       </Tabs>
 
