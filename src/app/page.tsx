@@ -1,6 +1,7 @@
 import {
   AnatomySection,
   CapabilitiesSection,
+  DepthsSection,
   HeroSection,
   HowItWorksSection,
 } from "@/components/landing";
@@ -12,6 +13,7 @@ export default function HomePage() {
       <CapabilitiesSection />
       <HowItWorksSection />
       <AnatomySection />
+      <DepthsSection />
     </>
   );
 }
