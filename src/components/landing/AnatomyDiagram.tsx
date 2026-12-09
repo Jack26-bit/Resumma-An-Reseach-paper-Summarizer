@@ -127,26 +127,44 @@ export function AnatomyDiagram({ paperPoint, aiPoint }: AnatomyDiagramProps) {
   }, []);
 
   useLayoutEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
+    let cancelled = false;
+    let lastWidth = -1;
+
+    const runMeasure = () => {
+      if (cancelled) return;
+      const width = containerRef.current?.getBoundingClientRect().width ?? 0;
+      if (Math.abs(width - lastWidth) < 1) return;
+      lastWidth = width;
       measureLines();
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(runMeasure);
+      } else {
+        runMeasure();
+      }
     });
 
     const container = containerRef.current;
     const observer =
       typeof ResizeObserver !== "undefined" && container
-        ? new ResizeObserver(() => measureLines())
+        ? new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            if (Math.abs(width - lastWidth) < 1) return;
+            lastWidth = width;
+            measureLines();
+          })
         : null;
 
     if (observer && container) {
       observer.observe(container);
     }
 
-    window.addEventListener("resize", measureLines);
-
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener("resize", measureLines);
     };
   }, [measureLines]);
 

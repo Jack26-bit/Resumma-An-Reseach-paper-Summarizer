@@ -1,0 +1,100 @@
+.overlay {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.035'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  animation: folioIntroExit 300ms cubic-bezier(0.4, 0, 1, 1) 2400ms both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .overlay {
+    background-image: none;
+  }
+}
+
+.ruleDraw {
+  transform-origin: center;
+  animation: folioRuleDraw 600ms cubic-bezier(0.2, 0, 0, 1) 0ms both;
+  will-change: transform;
+}
+
+.wordmarkEnter {
+  animation: folioWordmarkEnter 600ms cubic-bezier(0.2, 0, 0, 1) 300ms both;
+  will-change: transform, opacity;
+}
+
+.numeralEnter {
+  animation: folioFadeIn 500ms cubic-bezier(0.2, 0, 0, 1) 900ms both;
+  will-change: opacity;
+}
+
+.numeralBrassFlash {
+  animation: folioBrassFlash 300ms cubic-bezier(0.2, 0, 0, 1) 1400ms both;
+  will-change: opacity;
+}
+
+.subtitleEnter {
+  animation: folioFadeIn 500ms cubic-bezier(0.2, 0, 0, 1) 900ms both;
+  will-change: opacity;
+}
+
+.footnoteEnter {
+  animation: folioFadeIn 500ms cubic-bezier(0.2, 0, 0, 1) 1400ms both;
+  will-change: opacity;
+}
+
+@keyframes folioRuleDraw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes folioWordmarkEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes folioFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes folioBrassFlash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes folioIntroExit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+

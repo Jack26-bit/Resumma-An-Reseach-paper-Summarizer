@@ -1,3 +1,4 @@
+import { OpeningAnimation } from "@/components/intro";
 import {
   AnatomySection,
   CapabilitiesSection,
@@ -13,6 +14,7 @@ import {
 export default function HomePage() {
   return (
     <>
+      <OpeningAnimation />
       <HeroSection />
       <CapabilitiesSection />
       <HowItWorksSection />
