@@ -43,6 +43,8 @@ async function PaperFeed({
   const query = await searchParams;
   const requestedTab = parseRequestedTab(query.depth);
 
+  await io();
+
   const supabase = await createClient();
   const {
     data: { user },
