@@ -11,7 +11,6 @@ import { PaperReadingSkeleton } from "@/components/paper/PaperSkeleton";
 import { getPaper, getSummaries } from "@/lib/data/papers.server";
 import type { QuestionRow } from "@/lib/data/types";
 import { createClient } from "@/lib/supabase/server";
-import { io } from "next/cache";
 
 export const metadata: Metadata = {
   title: "Paper",
@@ -42,8 +41,6 @@ async function PaperFeed({
   const { id } = await params;
   const query = await searchParams;
   const requestedTab = parseRequestedTab(query.depth);
-
-  await io();
 
   const supabase = await createClient();
   const {
